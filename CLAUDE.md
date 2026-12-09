@@ -30,3 +30,7 @@ npm install                                    # install all workspace dependenc
 npm run dev                                    # run client (:5173) and server (:3000) together
 cd server && npx prisma migrate dev --name <n> # apply Prisma schema changes locally
 ```
+
+## Workflow rules
+
+- When executing a multi-step plan, implement only ONE step at a time and wait for explicit approval before moving to the next step.
