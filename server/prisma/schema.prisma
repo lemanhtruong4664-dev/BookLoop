@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime  @default(now())
+  listings     Listing[]
+}
+
+model Listing {
+  id          String   @id @default(cuid())
+  title       String
+  courseCode  String
+  price       Int
+  condition   String
+  bookType    String
+  status      String   @default("AVAILABLE")
+  contactInfo String
+  notes       String?
+  ownerId     String?
+  owner       User?    @relation(fields: [ownerId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseCode])
+  @@index([ownerId])
+  @@index([updatedAt])
+}

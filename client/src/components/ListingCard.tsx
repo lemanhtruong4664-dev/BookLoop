@@ -1,0 +1,99 @@
+import type { Listing, ListingCondition } from '../types/listing';
+
+interface ListingCardProps {
+  listing: Listing;
+  isEditing: boolean;
+  onEdit: (listing: Listing) => void;
+  onDelete: (listing: Listing) => void;
+}
+
+const CONDITION_LABELS: Record<ListingCondition, string> = {
+  LIKE_NEW: 'Like New',
+  GOOD: 'Good',
+  FAIR: 'Fair',
+};
+
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+
+function formatPriceVnd(price: number): string {
+  if (price === 0) {
+    return 'Free';
+  }
+  return `${price.toLocaleString('vi-VN')} VND`;
+}
+
+function formatRelativeAge(isoDate: string): { label: string; isStale: boolean } {
+  const updatedMs = new Date(isoDate).getTime();
+  const diffMs = Math.max(0, Date.now() - updatedMs);
+  const isStale = diffMs > FOURTEEN_DAYS_MS;
+
+  const minutes = Math.floor(diffMs / 60_000);
+  if (minutes < 1) return { label: 'Updated just now', isStale };
+  if (minutes < 60) return { label: `Updated ${minutes}m ago`, isStale };
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { label: `Updated ${hours}h ago`, isStale };
+
+  const days = Math.floor(hours / 24);
+  return { label: `Updated ${days}d ago`, isStale };
+}
+
+export function ListingCard({
+  listing,
+  isEditing,
+  onEdit,
+  onDelete,
+}: ListingCardProps) {
+  const { label: ageLabel, isStale } = formatRelativeAge(listing.updatedAt);
+
+  return (
+    <article className={`listing-card ${isEditing ? 'listing-card-editing' : ''}`}>
+      <div className="listing-card-top">
+        <div className="badge-group">
+          <span className="badge badge-course">{listing.courseCode}</span>
+          <span className="badge badge-condition">
+            {CONDITION_LABELS[listing.condition] ?? listing.condition}
+          </span>
+          <span className="badge badge-type">
+            {listing.bookType === 'ORIGINAL' ? 'Original' : 'Photocopy'}
+          </span>
+          {isStale && (
+            <span className="badge badge-stale">
+              14+ days old — confirm availability
+            </span>
+          )}
+        </div>
+        <div className="listing-price">{formatPriceVnd(listing.price)}</div>
+      </div>
+
+      <h3 className="listing-title">{listing.title}</h3>
+
+      {listing.notes && <p className="listing-notes">{listing.notes}</p>}
+
+      <div className="listing-meta">
+        <span>
+          <strong>Contact:</strong>{' '}
+          {listing.contactInfo ?? 'Sign in to view seller contact'}
+        </span>
+        <span className="listing-age">{ageLabel}</span>
+      </div>
+
+      <div className="listing-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => onEdit(listing)}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger btn-sm"
+          onClick={() => onDelete(listing)}
+        >
+          Delete
+        </button>
+      </div>
+    </article>
+  );
+}

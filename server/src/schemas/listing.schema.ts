@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+export const LISTING_CONDITIONS = ['LIKE_NEW', 'GOOD', 'FAIR'] as const;
+export const BOOK_TYPES = ['ORIGINAL', 'PHOTOCOPY'] as const;
+export const LISTING_STATUSES = ['AVAILABLE', 'SOLD'] as const;
+
+export const COURSE_CODE_REGEX = /^[A-Z]{2,4}\d{2,3}[A-Z]?$/;
+
+export function normalizeCourseCode(raw: string): string {
+  return raw.trim().replace(/[\s-]+/g, '').toUpperCase();
+}
+
+export const listingInputSchema = z.object({
+  title: z
+    .string({
+      required_error: 'Title is required',
+      invalid_type_error: 'Title must be a string',
+    })
+    .trim()
+    .min(2, 'Title must be between 2 and 120 characters')
+    .max(120, 'Title must be between 2 and 120 characters'),
+  courseCode: z
+    .string({
+      required_error: 'Course code is required',
+      invalid_type_error: 'Course code must be a string',
+    })
+    .transform(normalizeCourseCode)
+    .refine((val) => COURSE_CODE_REGEX.test(val), {
+      message: 'Course code must match FPTU format (e.g., JPD113, MAE101, PRO192)',
+    }),
+  price: z
+    .number({
+      required_error: 'Price is required',
+      invalid_type_error: 'Price must be an integer >= 0',
+    })
+    .int('Price must be an integer')
+    .min(0, 'Price must be greater than or equal to 0'),
+  condition: z.enum(LISTING_CONDITIONS, {
+    errorMap: () => ({
+      message: 'Condition must be one of LIKE_NEW, GOOD, or FAIR',
+    }),
+  }),
+  bookType: z.enum(BOOK_TYPES, {
+    errorMap: () => ({
+      message: 'Book type must be ORIGINAL or PHOTOCOPY',
+    }),
+  }),
+  contactInfo: z
+    .string({
+      required_error: 'Contact info is required',
+      invalid_type_error: 'Contact info must be a string',
+    })
+    .trim()
+    .min(3, 'Contact info must be between 3 and 120 characters')
+    .max(120, 'Contact info must be between 3 and 120 characters'),
+  notes: z
+    .string({ invalid_type_error: 'Notes must be a string' })
+    .trim()
+    .max(300, 'Notes must be at most 300 characters')
+    .transform((val) => (val.length === 0 ? null : val))
+    .nullable()
+    .optional()
+    .transform((val) => val ?? null),
+});
+
+const positiveIntQueryParam = (name: string, defaultValue: number, max?: number) =>
+  z.preprocess(
+    (val) => (val === undefined || val === '' ? defaultValue : val),
+    z.coerce
+      .number({ invalid_type_error: `${name} must be an integer` })
+      .int(`${name} must be an integer`)
+      .min(1, `${name} must be at least 1`)
+      .refine((n) => (max === undefined ? true : n <= max), {
+        message: `${name} must be at most ${max}`,
+      })
+  );
+
+export const listListingsQuerySchema = z.object({
+  page: positiveIntQueryParam('page', 1),
+  limit: positiveIntQueryParam('limit', 20, 50),
+});
+
+export type ListingInput = z.infer<typeof listingInputSchema>;
+export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
