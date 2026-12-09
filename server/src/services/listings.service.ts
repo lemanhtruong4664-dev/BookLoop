@@ -1,6 +1,11 @@
-import type { Listing } from '@prisma/client';
+import type { Listing, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import type { ListingInput, ListListingsQuery } from '../schemas/listing.schema';
+import {
+  normalizeCourseCode,
+  type ListingInput,
+  type ListListingsQuery,
+  type ListingSortOption,
+} from '../schemas/listing.schema';
 
 export interface PaginatedListingsResult {
   items: Listing[];
@@ -9,16 +14,60 @@ export interface PaginatedListingsResult {
   totalPages: number;
 }
 
+function buildOrderBy(
+  sort: ListingSortOption
+):
+  | Prisma.ListingOrderByWithRelationInput
+  | Prisma.ListingOrderByWithRelationInput[] {
+  switch (sort) {
+    case 'price_asc':
+      return [{ price: 'asc' }, { updatedAt: 'desc' }];
+    case 'price_desc':
+      return [{ price: 'desc' }, { updatedAt: 'desc' }];
+    case 'newest':
+    default:
+      return { updatedAt: 'desc' };
+  }
+}
+
 export async function listAvailableListings(
   query: ListListingsQuery
 ): Promise<PaginatedListingsResult> {
-  const { page, limit } = query;
-  const where = { status: 'AVAILABLE' };
+  const { page, limit, q, condition, bookType, maxPrice, sort } = query;
+  const where: Prisma.ListingWhereInput = { status: 'AVAILABLE' };
+
+  if (condition) {
+    where.condition = condition;
+  }
+
+  if (bookType) {
+    where.bookType = bookType;
+  }
+
+  if (maxPrice !== undefined) {
+    where.price = { lte: maxPrice };
+  }
+
+  if (q) {
+    const titleVariants = Array.from(
+      new Set([q, q.toLowerCase(), q.toUpperCase()])
+    );
+    const orConditions: Prisma.ListingWhereInput[] = titleVariants.map(
+      (variant) => ({ title: { contains: variant } })
+    );
+
+    const normalizedCode = normalizeCourseCode(q);
+    if (normalizedCode.length > 0) {
+      orConditions.push({ courseCode: { contains: normalizedCode } });
+    }
+
+    where.OR = orConditions;
+  }
 
   const [items, total] = await Promise.all([
     prisma.listing.findMany({
       where,
-      orderBy: { updatedAt: 'desc' },
+      orderBy: buildOrderBy(sort),
       skip: (page - 1) * limit,
       take: limit,
     }),

@@ -1,6 +1,7 @@
 export type ListingCondition = 'LIKE_NEW' | 'GOOD' | 'FAIR';
 export type BookType = 'ORIGINAL' | 'PHOTOCOPY';
 export type ListingStatus = 'AVAILABLE' | 'SOLD';
+export type ListingSortOption = 'newest' | 'price_asc' | 'price_desc';
 
 export interface Listing {
   id: string;
@@ -25,6 +26,16 @@ export interface ListingInput {
   bookType: BookType;
   contactInfo: string;
   notes?: string | null;
+}
+
+export interface ListingsQueryParams {
+  q?: string;
+  condition?: ListingCondition;
+  bookType?: BookType;
+  maxPrice?: number;
+  sort?: ListingSortOption;
+  page?: number;
+  limit?: number;
 }
 
 export interface PaginatedListingsResponse {

@@ -7,8 +7,34 @@ import {
   updateListing,
 } from '../api/listings';
 import { ListingCard } from '../components/ListingCard';
+import { ListingFilters } from '../components/ListingFilters';
 import { ListingForm } from '../components/ListingForm';
-import type { Listing, ListingInput } from '../types/listing';
+import type {
+  BookType,
+  Listing,
+  ListingCondition,
+  ListingInput,
+  ListingSortOption,
+} from '../types/listing';
+
+function parseMaxPriceInput(
+  raw: string
+):
+  | { valid: true; value: number | undefined }
+  | { valid: false; error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { valid: true, value: undefined };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    return {
+      valid: false,
+      error: 'Max price must be an integer greater than or equal to 0',
+    };
+  }
+  return { valid: true, value: parsed };
+}
 
 export function ListingsPage() {
   const [items, setItems] = useState<Listing[]>([]);
@@ -18,31 +44,143 @@ export function ListingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
 
+  const [qInput, setQInput] = useState('');
+  const [appliedQ, setAppliedQ] = useState('');
+  const [condition, setCondition] = useState<ListingCondition | ''>('');
+  const [bookType, setBookType] = useState<BookType | ''>('');
+  const [maxPriceInput, setMaxPriceInput] = useState('');
+  const [appliedMaxPriceInput, setAppliedMaxPriceInput] = useState('');
+  const [sort, setSort] = useState<ListingSortOption>('newest');
+
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const loadListings = useCallback(async (targetPage: number) => {
-    setIsLoading(true);
-    setListError(null);
-    try {
-      const data = await fetchListings(targetPage);
-      setItems(data.items);
-      setTotal(data.total);
-      setPage(data.page);
-      setTotalPages(data.totalPages);
-    } catch (err) {
-      setListError(
-        err instanceof Error ? err.message : 'Failed to load textbook listings'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const hasActiveFilters =
+    qInput.trim() !== '' ||
+    condition !== '' ||
+    bookType !== '' ||
+    maxPriceInput.trim() !== '' ||
+    sort !== 'newest';
 
   useEffect(() => {
-    void loadListings(page);
+    if (qInput === appliedQ && maxPriceInput === appliedMaxPriceInput) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAppliedQ(qInput);
+      setAppliedMaxPriceInput(maxPriceInput);
+      setPage(1);
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [qInput, maxPriceInput, appliedQ, appliedMaxPriceInput]);
+
+  const loadListings = useCallback(
+    async (targetPage: number, signal?: AbortSignal) => {
+      const parsedMaxPrice = parseMaxPriceInput(appliedMaxPriceInput);
+      if (!parsedMaxPrice.valid) {
+        setListError(parsedMaxPrice.error);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      setListError(null);
+      try {
+        const data = await fetchListings(
+          {
+            page: targetPage,
+            q: appliedQ.trim() || undefined,
+            condition: condition || undefined,
+            bookType: bookType || undefined,
+            maxPrice: parsedMaxPrice.value,
+            sort,
+          },
+          signal
+        );
+        if (signal?.aborted) {
+          return;
+        }
+        if (
+          data.items.length === 0 &&
+          data.total > 0 &&
+          data.totalPages > 0 &&
+          targetPage > data.totalPages
+        ) {
+          setPage(data.totalPages);
+          return;
+        }
+        setItems(data.items);
+        setTotal(data.total);
+        setPage(data.page);
+        setTotalPages(data.totalPages);
+      } catch (err) {
+        if (
+          signal?.aborted ||
+          (err instanceof DOMException && err.name === 'AbortError')
+        ) {
+          return;
+        }
+        setListError(
+          err instanceof Error ? err.message : 'Failed to load textbook listings'
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [appliedQ, condition, bookType, appliedMaxPriceInput, sort]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadListings(page, controller.signal);
+    return () => {
+      controller.abort();
+    };
   }, [loadListings, page]);
+
+  function handleConditionChange(nextCondition: ListingCondition | '') {
+    setCondition(nextCondition);
+    setAppliedQ(qInput);
+    setAppliedMaxPriceInput(maxPriceInput);
+    setPage(1);
+  }
+
+  function handleBookTypeChange(nextBookType: BookType | '') {
+    setBookType(nextBookType);
+    setAppliedQ(qInput);
+    setAppliedMaxPriceInput(maxPriceInput);
+    setPage(1);
+  }
+
+  function handleSortChange(nextSort: ListingSortOption) {
+    setSort(nextSort);
+    setAppliedQ(qInput);
+    setAppliedMaxPriceInput(maxPriceInput);
+    setPage(1);
+  }
+
+  function handleFilterSubmit() {
+    setAppliedQ(qInput);
+    setAppliedMaxPriceInput(maxPriceInput);
+    setPage(1);
+  }
+
+  function handleResetFilters() {
+    setQInput('');
+    setAppliedQ('');
+    setCondition('');
+    setBookType('');
+    setMaxPriceInput('');
+    setAppliedMaxPriceInput('');
+    setSort('newest');
+    setPage(1);
+    setListError(null);
+  }
 
   async function handleFormSubmit(input: ListingInput): Promise<boolean> {
     setIsSubmitting(true);
@@ -146,6 +284,22 @@ export function ListingsPage() {
             </button>
           </div>
 
+          <ListingFilters
+            q={qInput}
+            condition={condition}
+            bookType={bookType}
+            maxPriceText={maxPriceInput}
+            sort={sort}
+            hasActiveFilters={hasActiveFilters}
+            onSearchChange={setQInput}
+            onConditionChange={handleConditionChange}
+            onBookTypeChange={handleBookTypeChange}
+            onMaxPriceChange={setMaxPriceInput}
+            onSortChange={handleSortChange}
+            onSubmit={handleFilterSubmit}
+            onReset={handleResetFilters}
+          />
+
           {listError && (
             <div className="alert alert-error" role="alert">
               {listError}
@@ -156,7 +310,9 @@ export function ListingsPage() {
             <p className="empty-state">Loading listings...</p>
           ) : items.length === 0 ? (
             <p className="empty-state">
-              No textbooks listed yet. Use the form to post the first book!
+              {hasActiveFilters
+                ? 'No available textbooks match your search or filters.'
+                : 'No textbooks listed yet. Use the form to post the first book!'}
             </p>
           ) : (
             <div className="listings-list">

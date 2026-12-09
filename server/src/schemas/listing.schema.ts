@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const LISTING_CONDITIONS = ['LIKE_NEW', 'GOOD', 'FAIR'] as const;
 export const BOOK_TYPES = ['ORIGINAL', 'PHOTOCOPY'] as const;
 export const LISTING_STATUSES = ['AVAILABLE', 'SOLD'] as const;
+export const LISTING_SORT_OPTIONS = ['newest', 'price_asc', 'price_desc'] as const;
 
 export const COURSE_CODE_REGEX = /^[A-Z]{2,4}\d{2,3}[A-Z]?$/;
 
@@ -63,10 +64,24 @@ export const listingInputSchema = z.object({
     .transform((val) => val ?? null),
 });
 
+function parseScalarNumber(val: unknown): number {
+  if (typeof val === 'number') {
+    return val;
+  }
+  if (typeof val === 'string') {
+    if (val.trim() === '') {
+      return Number.NaN;
+    }
+    return Number(val);
+  }
+  return Number.NaN;
+}
+
 const positiveIntQueryParam = (name: string, defaultValue: number, max?: number) =>
   z.preprocess(
-    (val) => (val === undefined || val === '' ? defaultValue : val),
-    z.coerce
+    (val) =>
+      val === undefined || val === '' ? defaultValue : parseScalarNumber(val),
+    z
       .number({ invalid_type_error: `${name} must be an integer` })
       .int(`${name} must be an integer`)
       .min(1, `${name} must be at least 1`)
@@ -75,10 +90,64 @@ const positiveIntQueryParam = (name: string, defaultValue: number, max?: number)
       })
   );
 
-export const listListingsQuerySchema = z.object({
-  page: positiveIntQueryParam('page', 1),
-  limit: positiveIntQueryParam('limit', 20, 50),
-});
+const optionalNonNegativeIntQueryParam = (name: string) =>
+  z.preprocess(
+    (val) =>
+      val === undefined || val === '' ? undefined : parseScalarNumber(val),
+    z
+      .number({ invalid_type_error: `${name} must be an integer` })
+      .int(`${name} must be an integer`)
+      .min(0, `${name} must be greater than or equal to 0`)
+      .optional()
+  );
 
+export const listListingsQuerySchema = z
+  .object({
+    page: positiveIntQueryParam('page', 1),
+    limit: positiveIntQueryParam('limit', 20, 50),
+    q: z.preprocess(
+      (val) => {
+        if (val === undefined) return undefined;
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          return trimmed.length === 0 ? undefined : trimmed;
+        }
+        return val;
+      },
+      z.string({ invalid_type_error: 'q must be a string' }).optional()
+    ),
+    condition: z.preprocess(
+      (val) => (val === undefined || val === '' ? undefined : val),
+      z
+        .enum(LISTING_CONDITIONS, {
+          errorMap: () => ({
+            message: 'Condition must be one of LIKE_NEW, GOOD, or FAIR',
+          }),
+        })
+        .optional()
+    ),
+    bookType: z.preprocess(
+      (val) => (val === undefined || val === '' ? undefined : val),
+      z
+        .enum(BOOK_TYPES, {
+          errorMap: () => ({
+            message: 'Book type must be ORIGINAL or PHOTOCOPY',
+          }),
+        })
+        .optional()
+    ),
+    maxPrice: optionalNonNegativeIntQueryParam('maxPrice'),
+    sort: z.preprocess(
+      (val) => (val === undefined || val === '' ? 'newest' : val),
+      z.enum(LISTING_SORT_OPTIONS, {
+        errorMap: () => ({
+          message: 'Sort must be one of newest, price_asc, or price_desc',
+        }),
+      })
+    ),
+  })
+  .strict();
+
+export type ListingSortOption = (typeof LISTING_SORT_OPTIONS)[number];
 export type ListingInput = z.infer<typeof listingInputSchema>;
 export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
