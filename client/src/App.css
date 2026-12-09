@@ -226,6 +226,31 @@ body {
   gap: 0.9rem;
 }
 
+.filters-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.filters-search-row {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.filters-controls-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.filters-reset-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .listing-card {
   border: 1px solid #e2e8f0;
   border-radius: 10px;

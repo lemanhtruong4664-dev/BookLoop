@@ -1,6 +1,7 @@
 import type {
   Listing,
   ListingInput,
+  ListingsQueryParams,
   PaginatedListingsResponse,
 } from '../types/listing';
 
@@ -23,14 +24,33 @@ async function handleJsonResponse<T>(response: Response): Promise<T> {
 }
 
 export async function fetchListings(
-  page = 1,
-  limit = 20
+  params: ListingsQueryParams = {},
+  signal?: AbortSignal
 ): Promise<PaginatedListingsResponse> {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(limit),
+  const searchParams = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 20),
   });
-  const response = await fetch(`${BASE_URL}?${params.toString()}`);
+
+  if (params.q && params.q.trim() !== '') {
+    searchParams.set('q', params.q.trim());
+  }
+  if (params.condition) {
+    searchParams.set('condition', params.condition);
+  }
+  if (params.bookType) {
+    searchParams.set('bookType', params.bookType);
+  }
+  if (params.maxPrice !== undefined) {
+    searchParams.set('maxPrice', String(params.maxPrice));
+  }
+  if (params.sort) {
+    searchParams.set('sort', params.sort);
+  }
+
+  const response = await fetch(`${BASE_URL}?${searchParams.toString()}`, {
+    signal,
+  });
   return handleJsonResponse<PaginatedListingsResponse>(response);
 }
 

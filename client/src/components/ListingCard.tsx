@@ -22,10 +22,19 @@ function formatPriceVnd(price: number): string {
   return `${price.toLocaleString('vi-VN')} VND`;
 }
 
-function formatRelativeAge(isoDate: string): { label: string; isStale: boolean } {
+export function formatRelativeAge(
+  isoDate: string,
+  status: Listing['status'] = 'AVAILABLE',
+  nowMs: number = Date.now()
+): { label: string; isStale: boolean } {
   const updatedMs = new Date(isoDate).getTime();
-  const diffMs = Math.max(0, Date.now() - updatedMs);
-  const isStale = diffMs > FOURTEEN_DAYS_MS;
+  if (Number.isNaN(updatedMs)) {
+    return { label: '', isStale: false };
+  }
+
+  const rawDiffMs = nowMs - updatedMs;
+  const isStale = status === 'AVAILABLE' && rawDiffMs > FOURTEEN_DAYS_MS;
+  const diffMs = Math.max(0, rawDiffMs);
 
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 1) return { label: 'Updated just now', isStale };
@@ -44,7 +53,10 @@ export function ListingCard({
   onEdit,
   onDelete,
 }: ListingCardProps) {
-  const { label: ageLabel, isStale } = formatRelativeAge(listing.updatedAt);
+  const { label: ageLabel, isStale } = formatRelativeAge(
+    listing.updatedAt,
+    listing.status
+  );
 
   return (
     <article className={`listing-card ${isEditing ? 'listing-card-editing' : ''}`}>
