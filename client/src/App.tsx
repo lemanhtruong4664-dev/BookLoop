@@ -1,8 +1,113 @@
+import { useCallback, useEffect, useState } from 'react';
+import { fetchCurrentUser, getStoredToken, logout } from './api/auth';
+import { AuthPage, type AuthMode } from './pages/AuthPage';
 import { ListingsPage } from './pages/ListingsPage';
+import type { AuthUser } from './types/auth';
 import './App.css';
 
+function normalizePathname(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return pathname.slice(0, -1);
+  }
+  return pathname || '/';
+}
+
 export function App() {
-  return <ListingsPage />;
+  const [pathname, setPathname] = useState(() =>
+    normalizePathname(window.location.pathname)
+  );
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(() =>
+    Boolean(getStoredToken())
+  );
+
+  const navigate = useCallback((nextPath: string) => {
+    const normalized = normalizePathname(nextPath);
+    if (normalizePathname(window.location.pathname) !== normalized) {
+      window.history.pushState({}, '', normalized);
+    }
+    setPathname(normalized);
+  }, []);
+
+  useEffect(() => {
+    function handlePopState() {
+      setPathname(normalizePathname(window.location.pathname));
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!getStoredToken()) {
+      setIsAuthLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    fetchCurrentUser(controller.signal)
+      .then((user) => {
+        if (!controller.signal.aborted) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCurrentUser(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsAuthLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (currentUser && (pathname === '/login' || pathname === '/register')) {
+      navigate('/');
+    }
+  }, [currentUser, pathname, navigate]);
+
+  function handleAuthSuccess(user: AuthUser) {
+    setCurrentUser(user);
+    navigate('/');
+  }
+
+  function handleSwitchAuthMode(nextMode: AuthMode) {
+    navigate(nextMode === 'register' ? '/register' : '/login');
+  }
+
+  async function handleLogout() {
+    await logout();
+    setCurrentUser(null);
+  }
+
+  if (pathname === '/login' || pathname === '/register') {
+    return (
+      <AuthPage
+        mode={pathname === '/register' ? 'register' : 'login'}
+        onAuthSuccess={handleAuthSuccess}
+        onSwitchMode={handleSwitchAuthMode}
+        onBackToHome={() => navigate('/')}
+      />
+    );
+  }
+
+  return (
+    <ListingsPage
+      currentUser={currentUser}
+      isAuthLoading={isAuthLoading}
+      onNavigateLogin={() => navigate('/login')}
+      onNavigateRegister={() => navigate('/register')}
+      onLogout={() => void handleLogout()}
+    />
+  );
 }
 
 export default App;
