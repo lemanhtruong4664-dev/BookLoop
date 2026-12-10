@@ -16,6 +16,11 @@ node_modules/
 dist/
 build/
 .vite/
+coverage/
+
+# Playwright E2E artifacts
+playwright-report/
+test-results/
 
 # Logs & OS files
 npm-debug.log*
