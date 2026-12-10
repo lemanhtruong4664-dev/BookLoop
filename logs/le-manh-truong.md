@@ -1,4 +1,4 @@
-# AI Engineering Log – Member 2 (BookLoop)
+# AI Engineering Log – Lê Mạnh Trường (DE180717) – BookLoop
 
 ## 2026-12-09 – US-03: Member Sign-up & Login
 
@@ -17,3 +17,11 @@
   - `docs/PRD.md` references `bcrypt` conceptually, and the initial draft plan considered native `bcrypt`, which frequently fails to compile on student Windows laptops without Visual Studio C++ Build Tools (`node-gyp`). Before approving Step 1, I directed the agent to switch to pure-JS `bcryptjs` (`saltRounds = 10`), which installed and built cleanly with zero native compilation issues.
 - **What I learned**:
   - Reviewing the agent's dependency choices during `/plan`—before any files or `package.json` are touched—prevents environment-specific build blockers across a Windows team, and explicit DTO projection (`toPublicUser`) is essential so Prisma models with `passwordHash` are never returned raw.
+
+## 2026-12-10 – Lab 05: `/test-and-fix` Command & Feature 4 (`US-07` Course Chips + URL Sync)
+- **Goal:** Automate the test-and-fix loop with strict test-protection rules and implement Feature 4 (`US-07 – Quick FPTU Course Chips & Filter Reset` with URL query-param sync).
+- **Key prompt(s):** Created `.claude/commands/test-and-fix.md`, then prompted the agent to implement `US-07` + URL sync in `client/` with 4 new Vitest tests and verify via `/test-and-fix`.
+- **What the agent did:** Added 5 one-click FPTU course chips (`JPD113`, `JPD123`, `MAE101`, `MAD101`, `PRO192`), empty-state `"Clear Filters"` reset, `window.history.replaceState` + `popstate` URL sync, and `client/src/test/us07-course-chips.test.tsx`; `/test-and-fix` confirmed `72/72` tests (`server`: 45/45, `client`: 27/27) and `npm run build` passed on round 1.
+- **What I checked:** Inspected all 4 changed files, verified no existing tests or backend routes were modified, and confirmed GitHub Actions CI passed on the PR.
+- **What was wrong / what I changed:** The default PR template pasted with escaped Markdown characters (`\#`, `\-`) and a truncated title line; I cleaned up the PR description and explicitly documented both automations used.
+- **What I learned:** Encoding our "never edit test files" rule directly into `/test-and-fix` turns a repeated prompt into a reliable team workflow.
