@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { validateJwtSecret } from '../env';
 import { prisma } from '../lib/prisma';
 import type { LoginInput, RegisterInput } from '../schemas/auth.schema';
 
@@ -39,11 +40,7 @@ export class InvalidCredentialsError extends Error {
 }
 
 function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET?.trim();
-  if (!secret) {
-    throw new Error('JWT_SECRET environment variable is required');
-  }
-  return secret;
+  return validateJwtSecret(process.env.JWT_SECRET);
 }
 
 function signAuthToken(userId: string): string {

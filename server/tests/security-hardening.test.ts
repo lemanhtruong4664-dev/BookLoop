@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import { validateJwtSecret } from '../src/env';
 
 describe('Security Hardening: Rate Limiting', () => {
   const originalAuthMax = process.env.AUTH_RATE_LIMIT_MAX;
@@ -67,5 +68,33 @@ describe('Security Hardening: Rate Limiting', () => {
     expect(blockedRes.body).toEqual({
       error: 'Too many requests, please try again later',
     });
+  });
+});
+
+describe('Security Hardening: JWT_SECRET Validation', () => {
+  it('throws when JWT_SECRET is missing, empty, or whitespace-only', () => {
+    expect(() => validateJwtSecret(undefined)).toThrow(/required/i);
+    expect(() => validateJwtSecret('')).toThrow(/required/i);
+    expect(() => validateJwtSecret('   ')).toThrow(/required/i);
+  });
+
+  it('throws when JWT_SECRET is shorter than 32 characters', () => {
+    expect(() => validateJwtSecret('short-secret-under-32-chars')).toThrow(
+      /at least 32 characters/i
+    );
+  });
+
+  it('throws when JWT_SECRET uses the .env.example placeholder or known weak values', () => {
+    expect(() =>
+      validateJwtSecret('replace-with-a-random-secret-at-least-32-chars')
+    ).toThrow(/placeholder/i);
+    expect(() => validateJwtSecret('changeme')).toThrow(/placeholder/i);
+    expect(() => validateJwtSecret('secret')).toThrow(/placeholder/i);
+    expect(() => validateJwtSecret('jwt_secret')).toThrow(/placeholder/i);
+  });
+
+  it('accepts and returns a strong secret of at least 32 characters', () => {
+    const strongSecret = 'b7f2c9a1e4d6830f5a2b9c8d1e7f4a6c9b0d3e5f';
+    expect(validateJwtSecret(strongSecret)).toBe(strongSecret);
   });
 });
