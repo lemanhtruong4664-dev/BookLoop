@@ -41,3 +41,4 @@ cd server && npx prisma migrate dev --name <n> # apply Prisma schema changes loc
 - When executing a multi-step plan, implement only ONE step at a time and wait for explicit approval before moving to the next step.
 - Never change or skip tests to make them pass without asking.
 - Prefer pure-JS packages (e.g., `bcryptjs` instead of native `bcrypt`) to ensure smooth builds on Windows, and never commit build/dev cache folders like `.vite/`.
+- Use only the tokens in styles/tokens.css for colours and spacing.

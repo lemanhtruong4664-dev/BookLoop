@@ -18,6 +18,9 @@ function normalizeCourseCodePreview(raw: string): string {
   return raw.trim().replace(/[\s-]+/g, '').toUpperCase();
 }
 
+const INPUT_CLASS =
+  'w-full rounded-xl border border-line-strong bg-card px-s3 py-s2 text-sm text-ink placeholder:text-ink-muted transition focus:border-accent-brand focus:ring-2 focus:ring-accent-line focus:outline-none';
+
 export function ListingForm({
   editingListing,
   isSubmitting,
@@ -82,13 +85,15 @@ export function ListingForm({
   }
 
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>{editingListing ? 'Edit Textbook Listing' : 'Post a Textbook'}</h2>
+    <section className="rounded-2xl border border-line bg-card p-s5 shadow-xs">
+      <div className="mb-s4 flex items-center justify-between gap-s3">
+        <h2 className="m-0 font-bold tracking-tight text-ink">
+          {editingListing ? 'Edit Textbook Listing' : 'Post a Textbook'}
+        </h2>
         {editingListing && (
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="cursor-pointer rounded-lg border border-line bg-card px-s3 py-s1 text-xs font-semibold text-ink-secondary transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
             onClick={onCancelEdit}
             disabled={isSubmitting}
           >
@@ -98,15 +103,23 @@ export function ListingForm({
       </div>
 
       {errorMessage && (
-        <div className="alert alert-error" role="alert">
+        <div
+          className="mb-s4 rounded-xl border border-err-line bg-err-bg px-s3 py-s2 text-sm text-err-ink"
+          role="alert"
+        >
           {errorMessage}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="listing-form" noValidate>
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="title">Book Title *</label>
+      <form onSubmit={handleSubmit} className="space-y-s3" noValidate>
+        <div className="space-y-s3">
+          <div className="flex flex-col gap-s1">
+            <label
+              htmlFor="title"
+              className="text-xs font-semibold text-ink-secondary"
+            >
+              Book Title *
+            </label>
             <input
               id="title"
               type="text"
@@ -115,14 +128,20 @@ export function ListingForm({
               placeholder="e.g., Minna no Nihongo I (2nd Edition)"
               maxLength={120}
               required
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="courseCode">
-              Course Code *
+          <div className="flex flex-col gap-s1">
+            <label
+              htmlFor="courseCode"
+              className="flex items-center justify-between gap-s2 text-xs font-semibold text-ink-secondary"
+            >
+              <span>Course Code *</span>
               {normalizedPreview && (
-                <span className="code-preview">Preview: {normalizedPreview}</span>
+                <span className="rounded-md bg-accent-tint px-s2 py-s1 text-[11px] font-bold text-accent-darker ring-1 ring-accent-line">
+                  Preview: {normalizedPreview}
+                </span>
               )}
             </label>
             <input
@@ -132,13 +151,19 @@ export function ListingForm({
               onChange={(e) => setCourseCode(e.target.value)}
               placeholder="e.g., JPD113, MAE101, PRO192"
               required
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
-        <div className="form-row form-row-three">
-          <div className="form-group">
-            <label htmlFor="price">Price (VND, 0 = Free) *</label>
+        <div className="grid grid-cols-1 gap-s3 sm:grid-cols-3">
+          <div className="flex flex-col gap-s1">
+            <label
+              htmlFor="price"
+              className="text-xs font-semibold text-ink-secondary"
+            >
+              Price (VND, 0 = Free) *
+            </label>
             <input
               id="price"
               type="number"
@@ -147,15 +172,22 @@ export function ListingForm({
               value={priceText}
               onChange={(e) => setPriceText(e.target.value)}
               required
+              className={INPUT_CLASS}
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="condition">Condition *</label>
+          <div className="flex flex-col gap-s1">
+            <label
+              htmlFor="condition"
+              className="text-xs font-semibold text-ink-secondary"
+            >
+              Condition *
+            </label>
             <select
               id="condition"
               value={condition}
               onChange={(e) => setCondition(e.target.value as ListingCondition)}
+              className={INPUT_CLASS}
             >
               <option value="LIKE_NEW">Like New</option>
               <option value="GOOD">Good</option>
@@ -163,12 +195,18 @@ export function ListingForm({
             </select>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="bookType">Book Type *</label>
+          <div className="flex flex-col gap-s1">
+            <label
+              htmlFor="bookType"
+              className="text-xs font-semibold text-ink-secondary"
+            >
+              Book Type *
+            </label>
             <select
               id="bookType"
               value={bookType}
               onChange={(e) => setBookType(e.target.value as BookType)}
+              className={INPUT_CLASS}
             >
               <option value="ORIGINAL">Original Print</option>
               <option value="PHOTOCOPY">Photocopy</option>
@@ -176,8 +214,13 @@ export function ListingForm({
           </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="contactInfo">Seller Contact *</label>
+        <div className="flex flex-col gap-s1">
+          <label
+            htmlFor="contactInfo"
+            className="text-xs font-semibold text-ink-secondary"
+          >
+            Seller Contact *
+          </label>
           <input
             id="contactInfo"
             type="text"
@@ -186,13 +229,19 @@ export function ListingForm({
             placeholder="Zalo: 09xx... or Messenger link"
             maxLength={120}
             required
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="form-group">
-          <label htmlFor="notes">
-            Notes & Campus Meetup Spot
-            <span className="char-counter">{notes.length} / 300</span>
+        <div className="flex flex-col gap-s1">
+          <label
+            htmlFor="notes"
+            className="flex items-center justify-between gap-s2 text-xs font-semibold text-ink-secondary"
+          >
+            <span>Notes &amp; Campus Meetup Spot</span>
+            <span className="font-medium text-ink-muted">
+              {notes.length} / 300
+            </span>
           </label>
           <textarea
             id="notes"
@@ -200,11 +249,16 @@ export function ListingForm({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional: annotation details, preferred pickup at Alpha/Beta/Gamma building..."
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+        <div className="pt-s1">
+          <button
+            type="submit"
+            className="w-full cursor-pointer rounded-xl bg-accent-dark px-s4 py-s2 text-sm font-semibold text-on-dark shadow-sm transition hover:bg-accent-darker disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSubmitting}
+          >
             {isSubmitting
               ? 'Saving...'
               : editingListing
