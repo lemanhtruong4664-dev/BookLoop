@@ -25,3 +25,12 @@
 - **What I checked:** Inspected all 4 changed files, verified no existing tests or backend routes were modified, and confirmed GitHub Actions CI passed on the PR.
 - **What was wrong / what I changed:** The default PR template pasted with escaped Markdown characters (`\#`, `\-`) and a truncated title line; I cleaned up the PR description and explicitly documented both automations used.
 - **What I learned:** Encoding our "never edit test files" rule directly into `/test-and-fix` turns a repeated prompt into a reliable team workflow.
+
+## 2026-12-10 – Session 6 (Lab 06): v0 UI Integration, Design Tokens & Review Fixes
+- **Goal:** Integrate the selected v0 UI components into `client/` without modifying `server/`, standardize styling with design tokens, and resolve all `[HIGH]`/`[MED]` review findings on `feat/ui-listings`.
+- **What I did & checked:**
+  - Integrated the v0 UI components into `client/` while keeping `server/` untouched.
+  - Created `client/src/styles/tokens.css` and added a rule to `CLAUDE.md` enforcing token-only colours and spacing.
+  - Resolved all `[HIGH]` and `[MED]` `code-reviewer` findings and added 7 new component unit tests, bringing the full suite to `79/79` passing tests.
+- **What I learned:** Centralizing colour and spacing tokens in `client/src/styles/tokens.css` and codifying the rule in `CLAUDE.md` prevents style drift across AI-assisted frontend edits while keeping backend contracts untouched.
+

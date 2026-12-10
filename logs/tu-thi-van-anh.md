@@ -26,3 +26,12 @@
 - **What I checked:** Ran `npx @playwright/mcp@latest --version` (`0.0.86`) locally to confirm the package works, verified `.mcp.json` only references the official Playwright MCP package, and checked all 5 required sections in `docs/automations.md`.
 - **What was wrong / what I changed:** Made a typo (`git add ,mcp,json`) when staging `.mcp.json` and corrected it to `git add .mcp.json`; also verified no personal paths or secrets were committed in `.mcp.json`.
 - **What I learned:** Committing project-scoped `.mcp.json` and limiting MCP servers to official packages keeps browser automation reproducible and safe for the whole team.
+
+## 2026-12-10 – Session 6 (Lab 06): Responsive, Accessibility & E2E Verification
+- **Goal:** Verify mobile responsiveness, keyboard accessibility, Lighthouse Accessibility score, and Playwright E2E regression stability on the Session 6 UI (`feat/ui-listings`).
+- **What I did & checked:**
+  - Verified the responsive layout at `375 px` viewport width and tested end-to-end keyboard `Tab` navigation.
+  - Audited accessibility with Lighthouse (`91 / 100` Accessibility score) and verified the top 5 a11y fixes.
+  - Ran the Playwright E2E regression suite (`2/2` tests passing) to confirm core user flows remained intact after the UI overhaul.
+- **What I learned:** Pairing a 375 px responsive check, keyboard `Tab` walkthrough, Lighthouse audit, and Playwright E2E regression tests catches visual and accessibility regressions that unit tests alone miss.
+

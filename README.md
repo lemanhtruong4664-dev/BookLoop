@@ -144,3 +144,16 @@ BookLoop/
 | `DELETE` | `/api/listings/:id` | Permanently delete a listing | `204` |
 
 Validation failures return HTTP `400` with `{ "error": "..." }`; missing listing IDs return HTTP `404` with `{ "error": "Listing not found" }`.
+
+---
+
+## Team & Role Rotation
+
+Following the Session 6 UI & MVP merge (`feat/ui-listings`), team roles rotate for Sessions 7–10:
+
+| Member | Student ID | Session 1–6 | Session 7–10 | Focus Areas (Session 7–10) |
+| --- | --- | --- | --- | --- |
+| Ngô Văn Duy Hiếu | DE180762 | Product/Spec Owner & Reviewer | **Security & DevOps Lead** | Semgrep / `npm audit` (Lab 07) & Render/Vercel deployment (Lab 09) |
+| Lê Mạnh Trường | DE180717 | Tech Lead | **QA/Test Lead & Reviewer** | Cross-team code review (Lab 08) & regression testing |
+| Từ Thị Vân Anh | DE180737 | QA/Test Lead & Security/DevOps | **Product/Spec Owner & Tech Lead** | `mvp-feedback` issue triage & final release |
+
