@@ -4,6 +4,7 @@ import { optionalAuth, requireAuth } from '../middleware/auth.middleware';
 import {
   listingInputSchema,
   listListingsQuerySchema,
+  updateListingStatusSchema,
 } from '../schemas/listing.schema';
 import * as listingsService from '../services/listings.service';
 import {
@@ -41,7 +42,20 @@ listingsRouter.get('/', optionalAuth, async (req, res, next) => {
   }
 });
 
-// NOTE (PRD §4): Register GET /mine BEFORE GET /:id when US-05 lands in Session 3.
+// GET /api/listings/mine (registered BEFORE /:id per PRD §4)
+listingsRouter.get('/mine', requireAuth, async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
+    const listings = await listingsService.listMyListings(req.user.id);
+    res.status(200).json(listings);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // GET /api/listings/:id
 listingsRouter.get('/:id', optionalAuth, async (req, res, next) => {
@@ -102,6 +116,39 @@ listingsRouter.put('/:id', requireAuth, async (req, res, next) => {
     const updated = await listingsService.updateListing(
       req.params.id,
       parsedBody.data,
+      req.user.id
+    );
+    res.status(200).json(updated);
+  } catch (err) {
+    if (err instanceof ListingNotFoundError) {
+      res.status(404).json({ error: 'Listing not found' });
+      return;
+    }
+    if (err instanceof ListingForbiddenError) {
+      res.status(403).json({ error: 'Forbidden: you do not own this listing' });
+      return;
+    }
+    next(err);
+  }
+});
+
+// PATCH /api/listings/:id/status
+listingsRouter.patch('/:id/status', requireAuth, async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
+    const parsedBody = updateListingStatusSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({ error: formatZodError(parsedBody.error) });
+      return;
+    }
+
+    const updated = await listingsService.updateListingStatus(
+      req.params.id,
+      parsedBody.data.status,
       req.user.id
     );
     res.status(200).json(updated);

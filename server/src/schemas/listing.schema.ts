@@ -148,6 +148,18 @@ export const listListingsQuerySchema = z
   })
   .strict();
 
+export const updateListingStatusSchema = z
+  .object({
+    status: z.enum(LISTING_STATUSES, {
+      errorMap: () => ({
+        message: 'Status must be AVAILABLE or SOLD',
+      }),
+    }),
+  })
+  .strict();
+
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export type ListingSortOption = (typeof LISTING_SORT_OPTIONS)[number];
 export type ListingInput = z.infer<typeof listingInputSchema>;
 export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
+export type UpdateListingStatusInput = z.infer<typeof updateListingStatusSchema>;
