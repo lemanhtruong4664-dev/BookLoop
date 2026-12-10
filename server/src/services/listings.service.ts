@@ -7,11 +7,45 @@ import {
   type ListingSortOption,
 } from '../schemas/listing.schema';
 
+export type PublicListing = Omit<Listing, 'contactInfo'> & {
+  contactInfo: string | null;
+};
+
 export interface PaginatedListingsResult {
-  items: Listing[];
+  items: PublicListing[];
   total: number;
   page: number;
   totalPages: number;
+}
+
+export class ListingNotFoundError extends Error {
+  constructor() {
+    super('Listing not found');
+    this.name = 'ListingNotFoundError';
+  }
+}
+
+export class ListingForbiddenError extends Error {
+  constructor() {
+    super('Forbidden: you do not own this listing');
+    this.name = 'ListingForbiddenError';
+  }
+}
+
+export function sanitizeListingForViewer(
+  listing: Listing,
+  viewerUserId?: string
+): PublicListing {
+  if (!viewerUserId) {
+    return { ...listing, contactInfo: null };
+  }
+
+  if (listing.status === 'SOLD') {
+    const isOwner = Boolean(listing.ownerId && listing.ownerId === viewerUserId);
+    return isOwner ? listing : { ...listing, contactInfo: null };
+  }
+
+  return listing;
 }
 
 function buildOrderBy(
@@ -31,7 +65,8 @@ function buildOrderBy(
 }
 
 export async function listAvailableListings(
-  query: ListListingsQuery
+  query: ListListingsQuery,
+  viewerUserId?: string
 ): Promise<PaginatedListingsResult> {
   const { page, limit, q, condition, bookType, maxPrice, sort } = query;
   const where: Prisma.ListingWhereInput = { status: 'AVAILABLE' };
@@ -77,20 +112,32 @@ export async function listAvailableListings(
   const totalPages = Math.ceil(total / limit);
 
   return {
-    items,
+    items: items.map((item) => sanitizeListingForViewer(item, viewerUserId)),
     total,
     page,
     totalPages,
   };
 }
 
-export async function getListingById(id: string): Promise<Listing | null> {
-  return prisma.listing.findUnique({
+export async function getListingById(
+  id: string,
+  viewerUserId?: string
+): Promise<PublicListing | null> {
+  const listing = await prisma.listing.findUnique({
     where: { id },
   });
+
+  if (!listing) {
+    return null;
+  }
+
+  return sanitizeListingForViewer(listing, viewerUserId);
 }
 
-export async function createListing(data: ListingInput): Promise<Listing> {
+export async function createListing(
+  data: ListingInput,
+  ownerId: string
+): Promise<Listing> {
   return prisma.listing.create({
     data: {
       title: data.title,
@@ -101,22 +148,27 @@ export async function createListing(data: ListingInput): Promise<Listing> {
       contactInfo: data.contactInfo,
       notes: data.notes,
       status: 'AVAILABLE',
-      ownerId: null,
+      ownerId,
     },
   });
 }
 
 export async function updateListing(
   id: string,
-  data: ListingInput
-): Promise<Listing | null> {
+  data: ListingInput,
+  requesterUserId: string
+): Promise<Listing> {
   const existing = await prisma.listing.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, ownerId: true },
   });
 
   if (!existing) {
-    return null;
+    throw new ListingNotFoundError();
+  }
+
+  if (!existing.ownerId || existing.ownerId !== requesterUserId) {
+    throw new ListingForbiddenError();
   }
 
   return prisma.listing.update({
@@ -133,19 +185,24 @@ export async function updateListing(
   });
 }
 
-export async function deleteListing(id: string): Promise<boolean> {
+export async function deleteListing(
+  id: string,
+  requesterUserId: string
+): Promise<void> {
   const existing = await prisma.listing.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, ownerId: true },
   });
 
   if (!existing) {
-    return false;
+    throw new ListingNotFoundError();
+  }
+
+  if (!existing.ownerId || existing.ownerId !== requesterUserId) {
+    throw new ListingForbiddenError();
   }
 
   await prisma.listing.delete({
     where: { id },
   });
-
-  return true;
 }
