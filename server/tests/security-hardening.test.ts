@@ -98,3 +98,64 @@ describe('Security Hardening: JWT_SECRET Validation', () => {
     expect(validateJwtSecret(strongSecret)).toBe(strongSecret);
   });
 });
+
+describe('Security Hardening: Security Headers & CORS Allowlist', () => {
+  const originalCorsOrigin = process.env.CORS_ORIGIN;
+
+  afterEach(() => {
+    if (originalCorsOrigin === undefined) {
+      delete process.env.CORS_ORIGIN;
+    } else {
+      process.env.CORS_ORIGIN = originalCorsOrigin;
+    }
+  });
+
+  it('includes security headers from helmet and omits x-powered-by', async () => {
+    const app = createApp();
+    const res = await request(app).get('/health');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['referrer-policy']).toBeDefined();
+    expect(res.headers['x-frame-options'] ?? res.headers['content-security-policy']).toBeDefined();
+  });
+
+  it('allows requests from the default allowed origin and blocks untrusted origins', async () => {
+    delete process.env.CORS_ORIGIN;
+    const app = createApp();
+
+    const allowedRes = await request(app)
+      .get('/health')
+      .set('Origin', 'http://localhost:5173');
+
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+
+    const blockedRes = await request(app)
+      .get('/health')
+      .set('Origin', 'https://evil.example.com');
+
+    expect(blockedRes.status).toBe(200);
+    expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('supports comma-separated origins in CORS_ORIGIN', async () => {
+    process.env.CORS_ORIGIN = 'http://localhost:5173, https://bookloop.example.edu';
+    const app = createApp();
+
+    const allowedRes = await request(app)
+      .get('/health')
+      .set('Origin', 'https://bookloop.example.edu');
+
+    expect(allowedRes.status).toBe(200);
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('https://bookloop.example.edu');
+
+    const blockedRes = await request(app)
+      .get('/health')
+      .set('Origin', 'https://evil.example.com');
+
+    expect(blockedRes.status).toBe(200);
+    expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
