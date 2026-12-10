@@ -5,6 +5,7 @@ import {
   type ListingInput,
   type ListListingsQuery,
   type ListingSortOption,
+  type ListingStatus,
 } from '../schemas/listing.schema';
 
 export type PublicListing = Omit<Listing, 'contactInfo'> & {
@@ -119,6 +120,13 @@ export async function listAvailableListings(
   };
 }
 
+export async function listMyListings(ownerId: string): Promise<Listing[]> {
+  return prisma.listing.findMany({
+    where: { ownerId },
+    orderBy: { updatedAt: 'desc' },
+  });
+}
+
 export async function getListingById(
   id: string,
   viewerUserId?: string
@@ -181,6 +189,33 @@ export async function updateListing(
       bookType: data.bookType,
       contactInfo: data.contactInfo,
       notes: data.notes,
+    },
+  });
+}
+
+export async function updateListingStatus(
+  id: string,
+  status: ListingStatus,
+  requesterUserId: string
+): Promise<Listing> {
+  const existing = await prisma.listing.findUnique({
+    where: { id },
+    select: { id: true, ownerId: true },
+  });
+
+  if (!existing) {
+    throw new ListingNotFoundError();
+  }
+
+  if (!existing.ownerId || existing.ownerId !== requesterUserId) {
+    throw new ListingForbiddenError();
+  }
+
+  return prisma.listing.update({
+    where: { id },
+    data: {
+      status,
+      updatedAt: new Date(),
     },
   });
 }

@@ -3,6 +3,7 @@ import type {
   Listing,
   ListingInput,
   ListingsQueryParams,
+  ListingStatus,
   PaginatedListingsResponse,
 } from '../types/listing';
 
@@ -68,6 +69,16 @@ export async function fetchListings(
   return handleJsonResponse<PaginatedListingsResponse>(response);
 }
 
+export async function fetchMyListings(
+  signal?: AbortSignal
+): Promise<Listing[]> {
+  const response = await fetch(`${BASE_URL}/mine`, {
+    headers: buildRequestHeaders(),
+    signal,
+  });
+  return handleJsonResponse<Listing[]>(response);
+}
+
 export async function fetchListingById(id: string): Promise<Listing> {
   const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
     headers: buildRequestHeaders(),
@@ -93,6 +104,21 @@ export async function updateListing(
     headers: buildRequestHeaders(true),
     body: JSON.stringify(input),
   });
+  return handleJsonResponse<Listing>(response);
+}
+
+export async function updateListingStatus(
+  id: string,
+  status: ListingStatus
+): Promise<Listing> {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(id)}/status`,
+    {
+      method: 'PATCH',
+      headers: buildRequestHeaders(true),
+      body: JSON.stringify({ status }),
+    }
+  );
   return handleJsonResponse<Listing>(response);
 }
 
