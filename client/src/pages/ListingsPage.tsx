@@ -71,6 +71,15 @@ export function ListingsPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const currentUserId = currentUser?.id ?? null;
+
+  useEffect(() => {
+    if (!currentUserId) {
+      setEditingListing(null);
+      setFormError(null);
+    }
+  }, [currentUserId]);
+
   const hasActiveFilters =
     qInput.trim() !== '' ||
     condition !== '' ||
@@ -147,7 +156,7 @@ export function ListingsPage({
         }
       }
     },
-    [appliedQ, condition, bookType, appliedMaxPriceInput, sort]
+    [appliedQ, condition, bookType, appliedMaxPriceInput, sort, currentUserId]
   );
 
   useEffect(() => {
@@ -315,13 +324,47 @@ export function ListingsPage({
       </header>
 
       <main className="main-grid">
-        <ListingForm
-          editingListing={editingListing}
-          isSubmitting={isSubmitting}
-          errorMessage={formError}
-          onSubmit={handleFormSubmit}
-          onCancelEdit={handleCancelEdit}
-        />
+        {currentUser ? (
+          <ListingForm
+            editingListing={editingListing}
+            isSubmitting={isSubmitting}
+            errorMessage={formError}
+            onSubmit={handleFormSubmit}
+            onCancelEdit={handleCancelEdit}
+          />
+        ) : (
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Post a Textbook</h2>
+            </div>
+            {isAuthLoading ? (
+              <p className="guest-prompt-text">Checking your session...</p>
+            ) : (
+              <>
+                <p className="guest-prompt-text">
+                  Sign in to post a textbook listing and manage your books on
+                  BookLoop.
+                </p>
+                <div className="guest-prompt-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-inline"
+                    onClick={onNavigateLogin}
+                  >
+                    Sign in to post a listing
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={onNavigateRegister}
+                  >
+                    Create an account
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         <section className="panel">
           <div className="panel-header">
@@ -364,19 +407,31 @@ export function ListingsPage({
             <p className="empty-state">
               {hasActiveFilters
                 ? 'No available textbooks match your search or filters.'
-                : 'No textbooks listed yet. Use the form to post the first book!'}
+                : currentUser
+                  ? 'No textbooks listed yet. Use the form to post the first book!'
+                  : 'No textbooks listed yet. Sign in to post the first book!'}
             </p>
           ) : (
             <div className="listings-list">
-              {items.map((listing) => (
-                <ListingCard
-                  key={listing.id}
-                  listing={listing}
-                  isEditing={editingListing?.id === listing.id}
-                  onEdit={(item) => void handleStartEdit(item)}
-                  onDelete={(item) => void handleDelete(item)}
-                />
-              ))}
+              {items.map((listing) => {
+                const canManage = Boolean(
+                  currentUser &&
+                    listing.ownerId &&
+                    listing.ownerId === currentUser.id
+                );
+                return (
+                  <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    isEditing={editingListing?.id === listing.id}
+                    canManage={canManage}
+                    isAuthenticated={Boolean(currentUser)}
+                    onSignIn={onNavigateLogin}
+                    onEdit={(item) => void handleStartEdit(item)}
+                    onDelete={(item) => void handleDelete(item)}
+                  />
+                );
+              })}
             </div>
           )}
 
