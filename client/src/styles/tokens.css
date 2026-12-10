@@ -1,0 +1,67 @@
+:root {
+  /* Primary & accent colours */
+  --color-primary: #0f172a;
+  --color-accent: #f37021;
+  --color-accent-strong: #c2410c;
+  --color-accent-hover: #9a3412;
+  --color-accent-soft: #fff4ec;
+  --color-accent-border: #fed7aa;
+  --color-accent-chip-bg: #ffedd5;
+
+  /* Neutral greys */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-on-dark: #ffffff;
+
+  /* Semantic colours (WCAG AA >= 4.5:1) */
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-success-text: #047857;
+  --color-success-hover: #d1fae5;
+
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-warning-text: #92400e;
+
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-text: #b91c1c;
+  --color-danger-hover: #fee2e2;
+
+  --color-info-bg: #f0f9ff;
+  --color-info-border: #bae6fd;
+  --color-info-text: #0369a1;
+
+  /* BookCover gradient palette tones */
+  --color-cover-orange-from: #ea580c;
+  --color-cover-orange-to: #9a3412;
+  --color-cover-blue-from: #2563eb;
+  --color-cover-blue-to: #3730a3;
+  --color-cover-slate-from: #334155;
+  --color-cover-slate-to: #0f172a;
+  --color-cover-green-from: #059669;
+  --color-cover-green-to: #115e59;
+  --color-cover-amber-from: #d97706;
+  --color-cover-amber-to: #9a3412;
+
+  /* Typography scale */
+  --font-family-base: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  --font-size-h1: 1.5rem;
+  --font-size-h2: 1.125rem;
+  --font-size-body: 0.9375rem;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+}

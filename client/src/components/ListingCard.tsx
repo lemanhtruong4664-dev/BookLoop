@@ -1,4 +1,6 @@
+import { Clock, Pencil, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react';
 import type { Listing, ListingCondition } from '../types/listing';
+import { BookCover } from './BookCover';
 
 interface ListingCardProps {
   listing: Listing;
@@ -75,141 +77,200 @@ export function ListingCard({
 
   function renderContactInfo() {
     if (listing.contactInfo) {
-      return listing.contactInfo;
+      return (
+        <span className="font-medium text-ink break-all">
+          {listing.contactInfo}
+        </span>
+      );
     }
 
     if (isAuthenticated && listing.status === 'SOLD') {
-      return 'Hidden (listing sold)';
+      return <span className="text-ink-muted">Hidden (listing sold)</span>;
     }
 
     if (!isAuthenticated && onSignIn) {
       return (
-        <button type="button" className="btn-link" onClick={onSignIn}>
+        <button
+          type="button"
+          className="relative z-10 cursor-pointer bg-transparent p-0 font-semibold text-accent-dark transition hover:text-accent-darker hover:underline"
+          onClick={onSignIn}
+        >
           Sign in to view seller contact
         </button>
       );
     }
 
-    return 'Sign in to view seller contact';
+    return <span className="text-ink-muted">Sign in to view seller contact</span>;
   }
 
   const isSold = listing.status === 'SOLD';
   const shouldShowStatusBadge = showStatusBadge || isSold;
-  const cardClassNames = [
-    'listing-card',
-    isSold ? 'listing-card-sold' : '',
-    isEditing ? 'listing-card-editing' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
 
   return (
-    <article className={cardClassNames}>
-      <div className="listing-card-top">
-        <div className="badge-group">
-          {shouldShowStatusBadge && (
-            <span
-              className={`badge ${
-                isSold ? 'badge-status-sold' : 'badge-status-available'
-              }`}
-            >
-              {isSold ? 'Sold' : 'Available'}
+    <article
+      className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+        isEditing
+          ? 'border-accent-brand ring-2 ring-accent-line'
+          : isSold
+            ? 'border-line bg-canvas'
+            : 'border-line hover:border-accent-line'
+      }`}
+    >
+      <BookCover
+        title={listing.title}
+        courseCode={listing.courseCode}
+        isSold={isSold}
+        showCourseBadge={true}
+      />
+
+      <div className="flex flex-1 flex-col p-s4">
+        <div className="mb-s2 flex flex-wrap items-center justify-between gap-s2">
+          <div className="flex flex-wrap items-center gap-s2">
+            {shouldShowStatusBadge && (
+              <span
+                className={`inline-flex items-center rounded-full px-s2 py-s1 text-xs font-semibold ${
+                  isSold
+                    ? 'bg-line text-ink-secondary'
+                    : 'bg-ok-bg text-ok-ink ring-1 ring-ok-line'
+                }`}
+              >
+                {isSold ? 'Sold' : 'Available'}
+              </span>
+            )}
+            <span className="inline-flex items-center rounded-full bg-info-surface px-s2 py-s1 text-xs font-semibold text-info-ink ring-1 ring-info-line">
+              {CONDITION_LABELS[listing.condition] ?? listing.condition}
             </span>
+            <span className="inline-flex items-center rounded-full bg-card-muted px-s2 py-s1 text-xs font-semibold text-ink-secondary">
+              {listing.bookType === 'ORIGINAL' ? 'Original' : 'Photocopy'}
+            </span>
+          </div>
+
+          <div
+            className={`text-base font-extrabold tracking-tight ${
+              isSold ? 'text-ink-muted' : 'text-ok-ink'
+            }`}
+          >
+            {formatPriceVnd(listing.price)}
+          </div>
+        </div>
+
+        <h3 className="m-0 mb-s2 text-base font-bold leading-snug text-ink">
+          {onOpenDetail ? (
+            <a
+              className="text-inherit no-underline transition after:absolute after:inset-0 after:content-[''] hover:text-accent-dark hover:underline focus-visible:text-accent-dark focus-visible:underline"
+              href={`/listings/${encodeURIComponent(listing.id)}`}
+              onClick={(event) => {
+                // Let the browser handle new-tab / modified clicks natively.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                onOpenDetail(listing);
+              }}
+            >
+              {listing.title}
+            </a>
+          ) : (
+            listing.title
           )}
-          <span className="badge badge-course">{listing.courseCode}</span>
-          <span className="badge badge-condition">
-            {CONDITION_LABELS[listing.condition] ?? listing.condition}
-          </span>
-          <span className="badge badge-type">
-            {listing.bookType === 'ORIGINAL' ? 'Original' : 'Photocopy'}
-          </span>
-          {isStale && (
-            <span className="badge badge-stale">
+        </h3>
+
+        {isStale && (
+          <div className="mb-s2">
+            <span className="inline-flex items-center gap-s1 rounded-full bg-warn-bg px-s2 py-s1 text-xs font-semibold text-warn-ink ring-1 ring-warn-line">
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
               14+ days old — confirm availability
             </span>
-          )}
-        </div>
-        <div className="listing-price">{formatPriceVnd(listing.price)}</div>
-      </div>
-
-      <h3 className="listing-title">
-        {onOpenDetail ? (
-          <a
-            className="listing-title-link"
-            href={`/listings/${encodeURIComponent(listing.id)}`}
-            onClick={(event) => {
-              // Let the browser handle new-tab / modified clicks natively.
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              ) {
-                return;
-              }
-              event.preventDefault();
-              onOpenDetail(listing);
-            }}
-          >
-            {listing.title}
-          </a>
-        ) : (
-          listing.title
+          </div>
         )}
-      </h3>
 
-      {listing.notes && <p className="listing-notes">{listing.notes}</p>}
+        {listing.notes && (
+          <p className="m-0 mb-s3 line-clamp-2 text-sm leading-relaxed text-ink-secondary whitespace-pre-wrap">
+            {listing.notes}
+          </p>
+        )}
 
-      <div className="listing-meta">
-        <span>
-          <strong>Contact:</strong> {renderContactInfo()}
-        </span>
-        <span className="listing-age">{ageLabel}</span>
-      </div>
+        <div className="mt-auto space-y-s2 border-t border-dashed border-line pt-s3 text-xs text-ink-secondary">
+          <div className="flex flex-wrap items-baseline gap-s1">
+            <strong className="font-semibold text-ink">Contact:</strong>{' '}
+            {renderContactInfo()}
+          </div>
 
-      {listing.sellerDisplayName && (
-        <div className="listing-seller">
-          Seller: <strong>{listing.sellerDisplayName}</strong>
+          <div className="flex items-center justify-between gap-s2 pt-s1">
+            {listing.sellerDisplayName ? (
+              <div className="flex min-w-0 items-center gap-s2">
+                <span
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-pill text-[11px] font-bold text-accent-darker"
+                  aria-hidden="true"
+                >
+                  {listing.sellerDisplayName.charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate text-xs text-ink-secondary">
+                  Seller:{' '}
+                  <strong className="font-semibold text-ink">
+                    {listing.sellerDisplayName}
+                  </strong>
+                </span>
+              </div>
+            ) : (
+              <span />
+            )}
+            <span className="shrink-0 text-xs text-ink-muted">{ageLabel}</span>
+          </div>
         </div>
-      )}
 
-      {canManage && (
-        <div className="listing-actions">
-          {onToggleStatus && (
+        {canManage && (
+          <div className="relative z-10 mt-s3 flex flex-wrap gap-s2 border-t border-line pt-s3">
+            {onToggleStatus && (
+              <button
+                type="button"
+                className={`inline-flex cursor-pointer items-center gap-s2 rounded-lg border px-s3 py-s1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isSold
+                    ? 'border-accent-line bg-accent-tint text-accent-darker hover:bg-accent-pill'
+                    : 'border-ok-line bg-ok-bg text-ok-ink hover:bg-ok-hover'
+                }`}
+                onClick={() => onToggleStatus(listing)}
+                disabled={isUpdatingStatus}
+              >
+                {isSold ? (
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {isUpdatingStatus
+                  ? 'Updating...'
+                  : isSold
+                    ? 'Reopen as Available'
+                    : 'Mark as Sold'}
+              </button>
+            )}
             <button
               type="button"
-              className={`btn btn-sm ${
-                isSold ? 'btn-status-reopen' : 'btn-status-sold'
-              }`}
-              onClick={() => onToggleStatus(listing)}
+              className="inline-flex cursor-pointer items-center gap-s1 rounded-lg border border-line bg-card px-s3 py-s1 text-xs font-semibold text-ink-secondary transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => onEdit(listing)}
               disabled={isUpdatingStatus}
             >
-              {isUpdatingStatus
-                ? 'Updating...'
-                : isSold
-                  ? 'Reopen as Available'
-                  : 'Mark as Sold'}
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit
             </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onEdit(listing)}
-            disabled={isUpdatingStatus}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() => onDelete(listing)}
-            disabled={isUpdatingStatus}
-          >
-            Delete
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center gap-s1 rounded-lg border border-err-line bg-err-bg px-s3 py-s1 text-xs font-semibold text-err-ink transition hover:bg-err-hover disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => onDelete(listing)}
+              disabled={isUpdatingStatus}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
     </article>
   );
 }

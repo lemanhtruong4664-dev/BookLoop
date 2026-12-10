@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { login, register } from '../api/auth';
+import { SiteHeader } from '../components/SiteHeader';
 import type { AuthUser } from '../types/auth';
 
 export type AuthMode = 'login' | 'register';
@@ -10,6 +11,9 @@ interface AuthPageProps {
   onSwitchMode: (nextMode: AuthMode) => void;
   onBackToHome: () => void;
 }
+
+const INPUT_CLASS =
+  'w-full rounded-xl border border-line-strong bg-card px-s3 py-s2 text-sm text-ink placeholder:text-ink-muted transition focus:border-accent-brand focus:ring-2 focus:ring-accent-line focus:outline-none';
 
 export function AuthPage({
   mode,
@@ -85,45 +89,51 @@ export function AuthPage({
   }
 
   return (
-    <div className="page-container">
-      <header className="site-header">
-        <div>
-          <h1>BookLoop</h1>
-          <p className="subtitle">
-            FPT University (Da Nang) – Second-Hand Campus Textbook Exchange
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={onBackToHome}
-          disabled={isSubmitting}
-        >
-          ← Back to textbooks
-        </button>
-      </header>
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <SiteHeader
+        showAuth={false}
+        onNavigateHome={onBackToHome}
+        backButton={{
+          label: '← Back to textbooks',
+          onClick: onBackToHome,
+          disabled: isSubmitting,
+        }}
+      />
 
-      <main className="auth-layout">
-        <section className="panel auth-panel">
-          <h2>{isRegister ? 'Create your BookLoop account' : 'Sign in to BookLoop'}</h2>
-          <p className="auth-subtitle">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-6xl flex-1 items-start justify-center px-s4 py-s6 sm:px-s5"
+      >
+        <section className="w-full max-w-md rounded-2xl border border-line bg-card p-s5 shadow-sm sm:p-s6">
+          <h2 className="mt-0 mb-s2 text-xl font-extrabold tracking-tight text-ink">
+            {isRegister ? 'Create your BookLoop account' : 'Sign in to BookLoop'}
+          </h2>
+          <p className="mt-0 mb-s5 text-sm leading-relaxed text-ink-muted">
             {isRegister
               ? 'Register with any valid email (including personal emails for K19+ students).'
               : 'Welcome back! Sign in with your registered email and password.'}
           </p>
 
           {errorMessage && (
-            <div className="alert alert-error" role="alert">
+            <div
+              className="mb-s4 rounded-xl border border-err-line bg-err-bg px-s3 py-s2 text-sm text-err-ink"
+              role="alert"
+            >
               {errorMessage}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="listing-form" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-s4" noValidate>
             {isRegister && (
-              <div className="form-group">
-                <label htmlFor="auth-display-name">
-                  Display Name *
-                  <span className="char-counter">{displayName.trim().length} / 50</span>
+              <div className="flex flex-col gap-s1">
+                <label
+                  htmlFor="auth-display-name"
+                  className="flex items-center justify-between gap-s2 text-xs font-semibold text-ink-secondary"
+                >
+                  <span>Display Name *</span>
+                  <span className="font-medium text-ink-muted">
+                    {displayName.trim().length} / 50
+                  </span>
                 </label>
                 <input
                   id="auth-display-name"
@@ -134,12 +144,18 @@ export function AuthPage({
                   placeholder="e.g., Linh Nguyen"
                   maxLength={50}
                   required
+                  className={INPUT_CLASS}
                 />
               </div>
             )}
 
-            <div className="form-group">
-              <label htmlFor="auth-email">Email *</label>
+            <div className="flex flex-col gap-s1">
+              <label
+                htmlFor="auth-email"
+                className="text-xs font-semibold text-ink-secondary"
+              >
+                Email *
+              </label>
               <input
                 id="auth-email"
                 type="email"
@@ -148,26 +164,35 @@ export function AuthPage({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 required
+                className={INPUT_CLASS}
               />
             </div>
 
-            <div className="form-group">
-              <label htmlFor="auth-password">Password *</label>
+            <div className="flex flex-col gap-s1">
+              <label
+                htmlFor="auth-password"
+                className="text-xs font-semibold text-ink-secondary"
+              >
+                Password *
+              </label>
               <input
                 id="auth-password"
                 type="password"
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={isRegister ? 'At least 8 characters' : 'Enter your password'}
+                placeholder={
+                  isRegister ? 'At least 8 characters' : 'Enter your password'
+                }
                 required
+                className={INPUT_CLASS}
               />
             </div>
 
-            <div className="form-actions">
+            <div className="pt-s1">
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="w-full cursor-pointer rounded-xl bg-accent-dark px-s4 py-s2 text-sm font-semibold text-on-dark shadow-sm transition hover:bg-accent-darker disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isSubmitting}
               >
                 {isSubmitting
@@ -181,13 +206,13 @@ export function AuthPage({
             </div>
           </form>
 
-          <div className="auth-footer">
+          <div className="mt-s5 flex items-center justify-center gap-s1 border-t border-line pt-s4 text-sm text-ink-secondary">
             {isRegister ? (
               <>
                 <span>Already have an account?</span>
                 <button
                   type="button"
-                  className="btn-link"
+                  className="cursor-pointer bg-transparent p-0 font-semibold text-accent-dark transition hover:text-accent-darker hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                   onClick={() => onSwitchMode('login')}
                   disabled={isSubmitting}
                 >
@@ -199,7 +224,7 @@ export function AuthPage({
                 <span>New to BookLoop?</span>
                 <button
                   type="button"
-                  className="btn-link"
+                  className="cursor-pointer bg-transparent p-0 font-semibold text-accent-dark transition hover:text-accent-darker hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                   onClick={() => onSwitchMode('register')}
                   disabled={isSubmitting}
                 >
