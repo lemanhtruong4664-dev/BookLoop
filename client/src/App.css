@@ -240,6 +240,59 @@ body {
   grid-template-columns: 1fr;
 }
 
+.course-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.course-chips-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
+  margin-right: 0.15rem;
+}
+
+.course-chip {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.28rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.course-chip:hover {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+}
+
+.course-chip:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 2px;
+}
+
+.course-chip-active {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+}
+
+.course-chip-active:hover {
+  background: #c2410c;
+  border-color: #c2410c;
+  color: #ffffff;
+}
+
 .filters-controls-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -389,6 +442,14 @@ body {
   color: #64748b;
   padding: 2rem 1rem;
   margin: 0;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.empty-state-reset-btn {
+  margin-top: 0.85rem;
 }
 
 .pagination {

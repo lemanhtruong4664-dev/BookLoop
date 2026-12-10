@@ -7,7 +7,10 @@ import {
   updateListing,
 } from '../api/listings';
 import { ListingCard } from '../components/ListingCard';
-import { ListingFilters } from '../components/ListingFilters';
+import {
+  ListingFilters,
+  normalizeCourseChipQuery,
+} from '../components/ListingFilters';
 import { ListingForm } from '../components/ListingForm';
 import type { AuthUser } from '../types/auth';
 import type {
@@ -26,6 +29,27 @@ interface ListingsPageProps {
   onNavigateMyListings?: () => void;
   onNavigateListing?: (id: string) => void;
   onLogout?: () => void;
+}
+
+const VALID_CONDITIONS = new Set<ListingCondition>([
+  'LIKE_NEW',
+  'GOOD',
+  'FAIR',
+]);
+const VALID_BOOK_TYPES = new Set<BookType>(['ORIGINAL', 'PHOTOCOPY']);
+const VALID_SORT_OPTIONS = new Set<ListingSortOption>([
+  'newest',
+  'price_asc',
+  'price_desc',
+]);
+
+interface UrlFilterState {
+  q: string;
+  condition: ListingCondition | '';
+  bookType: BookType | '';
+  maxPrice: string;
+  sort: ListingSortOption;
+  page: number;
 }
 
 function parseMaxPriceInput(
@@ -47,6 +71,80 @@ function parseMaxPriceInput(
   return { valid: true, value: parsed };
 }
 
+function parseFiltersFromSearch(search: string): UrlFilterState {
+  const params = new URLSearchParams(search);
+
+  const rawQ = params.get('q') ?? '';
+  const q = rawQ.trim() === '' ? '' : rawQ.trim();
+
+  const rawCondition = params.get('condition') ?? '';
+  const condition: ListingCondition | '' = VALID_CONDITIONS.has(
+    rawCondition as ListingCondition
+  )
+    ? (rawCondition as ListingCondition)
+    : '';
+
+  const rawBookType = params.get('bookType') ?? '';
+  const bookType: BookType | '' = VALID_BOOK_TYPES.has(rawBookType as BookType)
+    ? (rawBookType as BookType)
+    : '';
+
+  const rawMaxPrice = (params.get('maxPrice') ?? '').trim();
+  let maxPrice = '';
+  if (/^\d+$/.test(rawMaxPrice)) {
+    const parsed = Number(rawMaxPrice);
+    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+      maxPrice = String(parsed);
+    }
+  }
+
+  const rawSort = params.get('sort') ?? '';
+  const sort: ListingSortOption = VALID_SORT_OPTIONS.has(
+    rawSort as ListingSortOption
+  )
+    ? (rawSort as ListingSortOption)
+    : 'newest';
+
+  const rawPage = (params.get('page') ?? '').trim();
+  let page = 1;
+  if (/^\d+$/.test(rawPage)) {
+    const parsedPage = Number(rawPage);
+    if (Number.isSafeInteger(parsedPage) && parsedPage >= 1) {
+      page = parsedPage;
+    }
+  }
+
+  return { q, condition, bookType, maxPrice, sort, page };
+}
+
+function buildListingsSearch(state: UrlFilterState): string {
+  const params = new URLSearchParams();
+
+  const trimmedQ = state.q.trim();
+  if (trimmedQ) {
+    params.set('q', trimmedQ);
+  }
+  if (state.condition) {
+    params.set('condition', state.condition);
+  }
+  if (state.bookType) {
+    params.set('bookType', state.bookType);
+  }
+  const parsedMaxPrice = parseMaxPriceInput(state.maxPrice);
+  if (parsedMaxPrice.valid && parsedMaxPrice.value !== undefined) {
+    params.set('maxPrice', String(parsedMaxPrice.value));
+  }
+  if (state.sort !== 'newest') {
+    params.set('sort', state.sort);
+  }
+  if (state.page > 1) {
+    params.set('page', String(state.page));
+  }
+
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export function ListingsPage({
   currentUser = null,
   isAuthLoading = false,
@@ -56,20 +154,30 @@ export function ListingsPage({
   onNavigateListing,
   onLogout,
 }: ListingsPageProps = {}) {
+  const [initialUrlState] = useState<UrlFilterState>(() =>
+    parseFiltersFromSearch(window.location.search)
+  );
+
   const [items, setItems] = useState<Listing[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialUrlState.page);
   const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
 
-  const [qInput, setQInput] = useState('');
-  const [appliedQ, setAppliedQ] = useState('');
-  const [condition, setCondition] = useState<ListingCondition | ''>('');
-  const [bookType, setBookType] = useState<BookType | ''>('');
-  const [maxPriceInput, setMaxPriceInput] = useState('');
-  const [appliedMaxPriceInput, setAppliedMaxPriceInput] = useState('');
-  const [sort, setSort] = useState<ListingSortOption>('newest');
+  const [qInput, setQInput] = useState(initialUrlState.q);
+  const [appliedQ, setAppliedQ] = useState(initialUrlState.q);
+  const [condition, setCondition] = useState<ListingCondition | ''>(
+    initialUrlState.condition
+  );
+  const [bookType, setBookType] = useState<BookType | ''>(
+    initialUrlState.bookType
+  );
+  const [maxPriceInput, setMaxPriceInput] = useState(initialUrlState.maxPrice);
+  const [appliedMaxPriceInput, setAppliedMaxPriceInput] = useState(
+    initialUrlState.maxPrice
+  );
+  const [sort, setSort] = useState<ListingSortOption>(initialUrlState.sort);
 
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -170,6 +278,60 @@ export function ListingsPage({
       controller.abort();
     };
   }, [loadListings, page]);
+
+  useEffect(() => {
+    const currentPath = window.location.pathname || '/';
+    if (currentPath !== '/') {
+      return;
+    }
+    const nextSearch = buildListingsSearch({
+      q: appliedQ,
+      condition,
+      bookType,
+      maxPrice: appliedMaxPriceInput,
+      sort,
+      page,
+    });
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${currentPath}${nextSearch}`
+      );
+    }
+  }, [appliedQ, condition, bookType, appliedMaxPriceInput, sort, page]);
+
+  useEffect(() => {
+    function handlePopState() {
+      const currentPath = window.location.pathname || '/';
+      if (currentPath !== '/') {
+        return;
+      }
+      const next = parseFiltersFromSearch(window.location.search);
+      setQInput(next.q);
+      setAppliedQ(next.q);
+      setCondition(next.condition);
+      setBookType(next.bookType);
+      setMaxPriceInput(next.maxPrice);
+      setAppliedMaxPriceInput(next.maxPrice);
+      setSort(next.sort);
+      setPage(next.page);
+      setListError(null);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  function handleCourseChipClick(courseCode: string) {
+    const isAlreadyActive = normalizeCourseChipQuery(qInput) === courseCode;
+    const nextQ = isAlreadyActive ? '' : courseCode;
+    setQInput(nextQ);
+    setAppliedQ(nextQ);
+    setAppliedMaxPriceInput(maxPriceInput);
+    setPage(1);
+  }
 
   function handleConditionChange(nextCondition: ListingCondition | '') {
     setCondition(nextCondition);
@@ -400,6 +562,7 @@ export function ListingsPage({
             sort={sort}
             hasActiveFilters={hasActiveFilters}
             onSearchChange={setQInput}
+            onCourseChipClick={handleCourseChipClick}
             onConditionChange={handleConditionChange}
             onBookTypeChange={handleBookTypeChange}
             onMaxPriceChange={setMaxPriceInput}
@@ -417,13 +580,24 @@ export function ListingsPage({
           {isLoading ? (
             <p className="empty-state">Loading listings...</p>
           ) : items.length === 0 ? (
-            <p className="empty-state">
-              {hasActiveFilters
-                ? 'No available textbooks match your search or filters.'
-                : currentUser
-                  ? 'No textbooks listed yet. Use the form to post the first book!'
-                  : 'No textbooks listed yet. Sign in to post the first book!'}
-            </p>
+            <div className="empty-state">
+              <p>
+                {hasActiveFilters
+                  ? 'No available textbooks match your search or filters.'
+                  : currentUser
+                    ? 'No textbooks listed yet. Use the form to post the first book!'
+                    : 'No textbooks listed yet. Sign in to post the first book!'}
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm empty-state-reset-btn"
+                  onClick={handleResetFilters}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           ) : (
             <div className="listings-list">
               {items.map((listing) => {
