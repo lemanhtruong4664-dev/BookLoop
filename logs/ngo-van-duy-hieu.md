@@ -24,3 +24,11 @@
 - **What I checked:** Verified the subagent respected read-only constraints, checked its 3 `[LOW]` findings against the actual lines (`ListingsPage.tsx:78`, `ListingsPage.tsx:591`, `us07-course-chips.test.tsx:199`), and approved the PR on GitHub.
 - **What was wrong / what I changed:** When running `code-reviewer` before committing, `git diff main...HEAD` was empty because changes were still uncommitted; we noted to check both `git diff` and `git status` (or commit first) so untracked test files are always reviewed.
 - **What I learned:** Running a read-only reviewer subagent in a fresh context avoids confirmation bias and catches subtle UI/test issues without risking unintended code edits.
+
+## 2026-12-10 – Session 6 (Lab 06): v0 UI Selection & `feat/ui-listings` PR Review
+- **Goal:** Select the best v0 UI direction against `docs/PRD.md` user flows and review/merge the Session 6 UI & MVP pull request (`feat/ui-listings`).
+- **What I did & checked:**
+  - Evaluated 2 v0 UI options against `docs/PRD.md` user flows and selected **Option A** (card grid + FPTU course chips) for cleaner scanning on 375 px mobile screens.
+  - Verified the `code-reviewer` subagent findings on `feat/ui-listings`, confirmed fixes were addressed, and reviewed/merged the PR into `main`.
+- **What I learned:** Grounding UI option selection in concrete PRD user flows and 375 px mobile ergonomics—paired with an automated `code-reviewer` pass—keeps design decisions objective and PR merges low-risk.
+
