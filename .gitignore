@@ -12,9 +12,10 @@ node_modules/
 *.db-shm
 *.db-wal
 
-# Build outputs
+# Build outputs & caches
 dist/
 build/
+.vite/
 
 # Logs & OS files
 npm-debug.log*

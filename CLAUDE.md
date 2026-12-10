@@ -31,6 +31,7 @@ npm run dev                                    # run client (:5173) and server (
 cd server && npx prisma migrate dev --name <n> # apply Prisma schema changes locally
 ```
 
-## Workflow rules
+## Workflow rules for the agent
 
 - When executing a multi-step plan, implement only ONE step at a time and wait for explicit approval before moving to the next step.
+- Prefer pure-JS packages (e.g., `bcryptjs` instead of native `bcrypt`) to ensure smooth builds on Windows, and never commit build/dev cache folders like `.vite/`.
