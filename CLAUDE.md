@@ -23,15 +23,21 @@ BookLoop – a campus web app for FPT University (Da Nang) students to list, sea
 
 ## Commands
 
-*(Keep this section strictly accurate to what works right now; update when tests/linters are added in Session 4.)*
+*(Keep this section strictly accurate to what works right now.)*
 
 ```bash
 npm install                                    # install all workspace dependencies
 npm run dev                                    # run client (:5173) and server (:3000) together
+npm run build                                  # build server and client
+npm test                                       # run server + client unit/API tests once (uses test.db)
+npm run test --workspace=server                # run server Vitest + Supertest suite once
+npm run test --workspace=client                # run client Vitest + Testing Library suite once
+npm run test:e2e                               # run Playwright E2E tests in /e2e (starts :3000 & :5173 on test.db)
 cd server && npx prisma migrate dev --name <n> # apply Prisma schema changes locally
 ```
 
 ## Workflow rules for the agent
 
 - When executing a multi-step plan, implement only ONE step at a time and wait for explicit approval before moving to the next step.
+- Never change or skip tests to make them pass without asking.
 - Prefer pure-JS packages (e.g., `bcryptjs` instead of native `bcrypt`) to ensure smooth builds on Windows, and never commit build/dev cache folders like `.vite/`.
