@@ -1,3 +1,4 @@
+import { getStoredToken } from './auth';
 import type {
   Listing,
   ListingInput,
@@ -6,6 +7,18 @@ import type {
 } from '../types/listing';
 
 const BASE_URL = '/api/listings';
+
+function buildRequestHeaders(includeJson = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = getStoredToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 async function handleJsonResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -49,20 +62,23 @@ export async function fetchListings(
   }
 
   const response = await fetch(`${BASE_URL}?${searchParams.toString()}`, {
+    headers: buildRequestHeaders(),
     signal,
   });
   return handleJsonResponse<PaginatedListingsResponse>(response);
 }
 
 export async function fetchListingById(id: string): Promise<Listing> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`);
+  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
+    headers: buildRequestHeaders(),
+  });
   return handleJsonResponse<Listing>(response);
 }
 
 export async function createListing(input: ListingInput): Promise<Listing> {
   const response = await fetch(BASE_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildRequestHeaders(true),
     body: JSON.stringify(input),
   });
   return handleJsonResponse<Listing>(response);
@@ -74,7 +90,7 @@ export async function updateListing(
 ): Promise<Listing> {
   const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildRequestHeaders(true),
     body: JSON.stringify(input),
   });
   return handleJsonResponse<Listing>(response);
@@ -83,6 +99,7 @@ export async function updateListing(
 export async function deleteListing(id: string): Promise<void> {
   const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    headers: buildRequestHeaders(),
   });
 
   if (!response.ok) {

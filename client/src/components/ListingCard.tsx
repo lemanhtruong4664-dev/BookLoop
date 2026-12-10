@@ -3,6 +3,9 @@ import type { Listing, ListingCondition } from '../types/listing';
 interface ListingCardProps {
   listing: Listing;
   isEditing: boolean;
+  canManage: boolean;
+  isAuthenticated: boolean;
+  onSignIn?: () => void;
   onEdit: (listing: Listing) => void;
   onDelete: (listing: Listing) => void;
 }
@@ -50,6 +53,9 @@ export function formatRelativeAge(
 export function ListingCard({
   listing,
   isEditing,
+  canManage,
+  isAuthenticated,
+  onSignIn,
   onEdit,
   onDelete,
 }: ListingCardProps) {
@@ -57,6 +63,26 @@ export function ListingCard({
     listing.updatedAt,
     listing.status
   );
+
+  function renderContactInfo() {
+    if (listing.contactInfo) {
+      return listing.contactInfo;
+    }
+
+    if (isAuthenticated && listing.status === 'SOLD') {
+      return 'Hidden (listing sold)';
+    }
+
+    if (!isAuthenticated && onSignIn) {
+      return (
+        <button type="button" className="btn-link" onClick={onSignIn}>
+          Sign in to view seller contact
+        </button>
+      );
+    }
+
+    return 'Sign in to view seller contact';
+  }
 
   return (
     <article className={`listing-card ${isEditing ? 'listing-card-editing' : ''}`}>
@@ -84,28 +110,29 @@ export function ListingCard({
 
       <div className="listing-meta">
         <span>
-          <strong>Contact:</strong>{' '}
-          {listing.contactInfo ?? 'Sign in to view seller contact'}
+          <strong>Contact:</strong> {renderContactInfo()}
         </span>
         <span className="listing-age">{ageLabel}</span>
       </div>
 
-      <div className="listing-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => onEdit(listing)}
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger btn-sm"
-          onClick={() => onDelete(listing)}
-        >
-          Delete
-        </button>
-      </div>
+      {canManage && (
+        <div className="listing-actions">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => onEdit(listing)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => onDelete(listing)}
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </article>
   );
 }
