@@ -35,13 +35,15 @@ export const loginInputSchema = z.object({
     })
     .trim()
     .toLowerCase()
-    .email('Email must be a valid email address'),
+    .email('Email must be a valid email address')
+    .max(254, 'Email must be at most 254 characters'),
   password: z
     .string({
       required_error: 'Password is required',
       invalid_type_error: 'Password must be a string',
     })
-    .min(1, 'Password is required'),
+    .min(1, 'Password is required')
+    .max(72, 'Password must be at most 72 characters'),
 });
 
 export type RegisterInput = z.infer<typeof registerInputSchema>;

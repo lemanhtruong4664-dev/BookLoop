@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { validateJwtSecret } from '../src/env';
+import { prisma } from '../src/lib/prisma';
 
 describe('Security Hardening: Rate Limiting', () => {
   const originalAuthMax = process.env.AUTH_RATE_LIMIT_MAX;
@@ -157,5 +158,76 @@ describe('Security Hardening: Security Headers & CORS Allowlist', () => {
 
     expect(blockedRes.status).toBe(200);
     expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('Security Hardening: Input Bounds & Request Body Size Limit', () => {
+  const testEmail = 'bounds-check@example.com';
+
+  afterEach(async () => {
+    await prisma.listing.deleteMany({
+      where: { owner: { email: testEmail } },
+    });
+    await prisma.user.deleteMany({
+      where: { email: testEmail },
+    });
+  });
+
+  it('rejects POST /api/listings when price exceeds 100,000,000 with HTTP 400', async () => {
+    const app = createApp();
+
+    const registerRes = await request(app).post('/api/auth/register').send({
+      email: testEmail,
+      password: 'password123',
+      displayName: 'Bounds Tester',
+    });
+    expect(registerRes.status).toBe(201);
+    const token = registerRes.body.token as string;
+
+    const res = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Minna no Nihongo I',
+        courseCode: 'JPD113',
+        price: 9999999999,
+        condition: 'GOOD',
+        bookType: 'ORIGINAL',
+        contactInfo: 'Zalo: 0905123456',
+      });
+
+    expect(res.status).toBe(400);
+    expect(typeof res.body.error).toBe('string');
+    expect(res.body.error).toMatch(/price/i);
+  });
+
+  it('rejects GET /api/listings with oversized page or q query params with HTTP 400', async () => {
+    const app = createApp();
+
+    const pageRes = await request(app).get('/api/listings?page=9999999999');
+    expect(pageRes.status).toBe(400);
+    expect(typeof pageRes.body.error).toBe('string');
+    expect(pageRes.body.error).toMatch(/page/i);
+
+    const longQuery = 'a'.repeat(121);
+    const qRes = await request(app).get(`/api/listings?q=${longQuery}`);
+    expect(qRes.status).toBe(400);
+    expect(typeof qRes.body.error).toBe('string');
+    expect(qRes.body.error).toMatch(/q/i);
+  });
+
+  it('rejects oversized JSON request bodies (> 16kb) with HTTP 413', async () => {
+    const app = createApp();
+    const oversizedPayload = {
+      email: 'user@example.com',
+      password: 'a'.repeat(20 * 1024),
+    };
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send(oversizedPayload);
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: 'Request body too large' });
   });
 });

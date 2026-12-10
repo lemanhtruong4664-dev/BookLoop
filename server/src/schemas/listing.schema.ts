@@ -35,7 +35,8 @@ export const listingInputSchema = z.object({
       invalid_type_error: 'Price must be an integer >= 0',
     })
     .int('Price must be an integer')
-    .min(0, 'Price must be greater than or equal to 0'),
+    .min(0, 'Price must be greater than or equal to 0')
+    .max(100_000_000, 'Price must be at most 100,000,000'),
   condition: z.enum(LISTING_CONDITIONS, {
     errorMap: () => ({
       message: 'Condition must be one of LIKE_NEW, GOOD, or FAIR',
@@ -90,20 +91,23 @@ const positiveIntQueryParam = (name: string, defaultValue: number, max?: number)
       })
   );
 
-const optionalNonNegativeIntQueryParam = (name: string) =>
-  z.preprocess(
+const optionalNonNegativeIntQueryParam = (name: string, max?: number) => {
+  const base = z
+    .number({ invalid_type_error: `${name} must be an integer` })
+    .int(`${name} must be an integer`)
+    .min(0, `${name} must be greater than or equal to 0`);
+  const bounded =
+    max === undefined ? base : base.max(max, `${name} must be at most ${max}`);
+  return z.preprocess(
     (val) =>
       val === undefined || val === '' ? undefined : parseScalarNumber(val),
-    z
-      .number({ invalid_type_error: `${name} must be an integer` })
-      .int(`${name} must be an integer`)
-      .min(0, `${name} must be greater than or equal to 0`)
-      .optional()
+    bounded.optional()
   );
+};
 
 export const listListingsQuerySchema = z
   .object({
-    page: positiveIntQueryParam('page', 1),
+    page: positiveIntQueryParam('page', 1, 10_000),
     limit: positiveIntQueryParam('limit', 20, 50),
     q: z.preprocess(
       (val) => {
@@ -114,7 +118,10 @@ export const listListingsQuerySchema = z
         }
         return val;
       },
-      z.string({ invalid_type_error: 'q must be a string' }).optional()
+      z
+        .string({ invalid_type_error: 'q must be a string' })
+        .max(120, 'q must be at most 120 characters')
+        .optional()
     ),
     condition: z.preprocess(
       (val) => (val === undefined || val === '' ? undefined : val),
@@ -136,7 +143,7 @@ export const listListingsQuerySchema = z
         })
         .optional()
     ),
-    maxPrice: optionalNonNegativeIntQueryParam('maxPrice'),
+    maxPrice: optionalNonNegativeIntQueryParam('maxPrice', 100_000_000),
     sort: z.preprocess(
       (val) => (val === undefined || val === '' ? 'newest' : val),
       z.enum(LISTING_SORT_OPTIONS, {
