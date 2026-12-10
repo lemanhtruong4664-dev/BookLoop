@@ -17,6 +17,7 @@ interface MyListingsPageProps {
   onNavigateHome: () => void;
   onNavigateLogin: () => void;
   onNavigateRegister: () => void;
+  onNavigateListing?: (id: string) => void;
   onLogout: () => void;
 }
 
@@ -26,6 +27,7 @@ export function MyListingsPage({
   onNavigateHome,
   onNavigateLogin,
   onNavigateRegister,
+  onNavigateListing,
   onLogout,
 }: MyListingsPageProps) {
   const [items, setItems] = useState<Listing[]>([]);
@@ -338,6 +340,11 @@ export function MyListingsPage({
                     showStatusBadge={true}
                     isUpdatingStatus={updatingStatusId === listing.id}
                     onToggleStatus={(item) => void handleToggleStatus(item)}
+                    onOpenDetail={
+                      onNavigateListing
+                        ? (item) => onNavigateListing(item.id)
+                        : undefined
+                    }
                     onEdit={(item) => void handleStartEdit(item)}
                     onDelete={(item) => void handleDelete(item)}
                   />

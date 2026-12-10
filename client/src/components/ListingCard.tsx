@@ -9,6 +9,8 @@ interface ListingCardProps {
   isUpdatingStatus?: boolean;
   onSignIn?: () => void;
   onToggleStatus?: (listing: Listing) => void;
+  /** When provided, the title links to the listing detail page (/listings/:id). */
+  onOpenDetail?: (listing: Listing) => void;
   onEdit: (listing: Listing) => void;
   onDelete: (listing: Listing) => void;
 }
@@ -62,6 +64,7 @@ export function ListingCard({
   isUpdatingStatus = false,
   onSignIn,
   onToggleStatus,
+  onOpenDetail,
   onEdit,
   onDelete,
 }: ListingCardProps) {
@@ -129,7 +132,32 @@ export function ListingCard({
         <div className="listing-price">{formatPriceVnd(listing.price)}</div>
       </div>
 
-      <h3 className="listing-title">{listing.title}</h3>
+      <h3 className="listing-title">
+        {onOpenDetail ? (
+          <a
+            className="listing-title-link"
+            href={`/listings/${encodeURIComponent(listing.id)}`}
+            onClick={(event) => {
+              // Let the browser handle new-tab / modified clicks natively.
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              event.preventDefault();
+              onOpenDetail(listing);
+            }}
+          >
+            {listing.title}
+          </a>
+        ) : (
+          listing.title
+        )}
+      </h3>
 
       {listing.notes && <p className="listing-notes">{listing.notes}</p>}
 
@@ -139,6 +167,12 @@ export function ListingCard({
         </span>
         <span className="listing-age">{ageLabel}</span>
       </div>
+
+      {listing.sellerDisplayName && (
+        <div className="listing-seller">
+          Seller: <strong>{listing.sellerDisplayName}</strong>
+        </div>
+      )}
 
       {canManage && (
         <div className="listing-actions">
