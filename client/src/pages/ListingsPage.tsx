@@ -23,6 +23,7 @@ interface ListingsPageProps {
   isAuthLoading?: boolean;
   onNavigateLogin?: () => void;
   onNavigateRegister?: () => void;
+  onNavigateMyListings?: () => void;
   onLogout?: () => void;
 }
 
@@ -50,6 +51,7 @@ export function ListingsPage({
   isAuthLoading = false,
   onNavigateLogin,
   onNavigateRegister,
+  onNavigateMyListings,
   onLogout,
 }: ListingsPageProps = {}) {
   const [items, setItems] = useState<Listing[]>([]);
@@ -290,6 +292,15 @@ export function ListingsPage({
               <span className="auth-status-muted">Checking session...</span>
             ) : currentUser ? (
               <>
+                {onNavigateMyListings && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={onNavigateMyListings}
+                  >
+                    My Listings
+                  </button>
+                )}
                 <span className="auth-user-chip" title={currentUser.email}>
                   {currentUser.displayName}
                 </span>

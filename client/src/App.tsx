@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchCurrentUser, getStoredToken, logout } from './api/auth';
 import { AuthPage, type AuthMode } from './pages/AuthPage';
 import { ListingsPage } from './pages/ListingsPage';
+import { MyListingsPage } from './pages/MyListingsPage';
 import type { AuthUser } from './types/auth';
 import './App.css';
 
@@ -20,6 +21,7 @@ export function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(() =>
     Boolean(getStoredToken())
   );
+  const [postAuthPath, setPostAuthPath] = useState('/');
 
   const navigate = useCallback((nextPath: string) => {
     const normalized = normalizePathname(nextPath);
@@ -70,13 +72,20 @@ export function App() {
 
   useEffect(() => {
     if (currentUser && (pathname === '/login' || pathname === '/register')) {
-      navigate('/');
+      navigate(postAuthPath);
     }
-  }, [currentUser, pathname, navigate]);
+  }, [currentUser, pathname, postAuthPath, navigate]);
+
+  function navigateToAuth(mode: AuthMode, returnTo = '/') {
+    setPostAuthPath(returnTo);
+    navigate(mode === 'register' ? '/register' : '/login');
+  }
 
   function handleAuthSuccess(user: AuthUser) {
     setCurrentUser(user);
-    navigate('/');
+    const destination = postAuthPath;
+    setPostAuthPath('/');
+    navigate(destination);
   }
 
   function handleSwitchAuthMode(nextMode: AuthMode) {
@@ -99,12 +108,26 @@ export function App() {
     );
   }
 
+  if (pathname === '/my-listings') {
+    return (
+      <MyListingsPage
+        currentUser={currentUser}
+        isAuthLoading={isAuthLoading}
+        onNavigateHome={() => navigate('/')}
+        onNavigateLogin={() => navigateToAuth('login', '/my-listings')}
+        onNavigateRegister={() => navigateToAuth('register', '/my-listings')}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
   return (
     <ListingsPage
       currentUser={currentUser}
       isAuthLoading={isAuthLoading}
-      onNavigateLogin={() => navigate('/login')}
-      onNavigateRegister={() => navigate('/register')}
+      onNavigateLogin={() => navigateToAuth('login', '/')}
+      onNavigateRegister={() => navigateToAuth('register', '/')}
+      onNavigateMyListings={() => navigate('/my-listings')}
       onLogout={() => void handleLogout()}
     />
   );
