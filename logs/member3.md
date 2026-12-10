@@ -1,0 +1,20 @@
+# AI Engineering Log – Member 3 (BookLoop)
+
+## 2026-12-09 – US-04 & US-05: Contact Privacy, Ownership Enforcement & My Listings
+
+- **Goal**: Protect seller `contactInfo` from unauthenticated Guests and non-owners on `SOLD` listings, enforce `401`/`403` ownership checks on write endpoints (US-04), and build the Seller Listing Lifecycle dashboard (`GET /api/listings/mine`, `PATCH /api/listings/:id/status`, and `/my-listings`) for 1-click `AVAILABLE` ↔ `SOLD` toggling (US-05).
+- **Key prompt(s)**:
+  - *"Implement US-04 (Contact Privacy & Ownership Enforcement) one step at a time: add `requireAuth` and `optionalAuth` middleware, mask `contactInfo` server-side for Guests and non-owners when `SOLD`, and enforce `401`/`403` on `POST`, `PUT`, and `DELETE`."*
+  - *"`/plan` Read `docs/PRD.md` and `CLAUDE.md` and follow them strictly. Implement US-05 (Seller Listing Lifecycle – 'My Listings') only. CRITICAL route order: register `GET /api/listings/mine` BEFORE `GET /api/listings/:id` in `listings.routes.ts`. Execute ONE step at a time and wait for approval after each step."*
+- **What the agent did**:
+  - Added `requireAuth` and `optionalAuth` in `server/src/middleware/auth.middleware.ts` and `sanitizeListingForViewer` in `listings.service.ts` so `contactInfo` is `null` in the API response (not merely hidden in CSS) for Guests and for non-owners on `SOLD` listings.
+  - Added `updateListingStatusSchema` (`zod` `.strict()` allowing `{ status: "AVAILABLE" | "SOLD" }`), `listMyListings`, and `updateListingStatus` (explicitly refreshing `updatedAt` to `new Date()`), and registered `GET /mine` before `GET /:id` plus `PATCH /:id/status` in `listings.routes.ts`.
+  - Created `client/src/pages/MyListingsPage.tsx` (`/my-listings`) with status badges, 1-click **"Mark as Sold"** / **"Reopen as Available"** buttons, inline Edit/Delete, and a Guest sign-in prompt.
+- **What I checked**:
+  - Verified server-side `401` (missing/invalid Bearer token), `403` (User 2 mutating User 1's listing, plus legacy `ownerId: null` records), `404` (non-existent listing ID), and `400` (invalid or extra fields on `PATCH /api/listings/:id/status`).
+  - Confirmed route ordering by calling `GET /api/listings/mine` without a token and verifying it returned `401` rather than falling through to `GET /api/listings/:id` with `404`.
+  - Verified that marking a listing `SOLD` removes it from `GET /api/listings` and masks `contactInfo` for non-owners, and reopening a backdated (> 14 days) `SOLD` listing refreshes `updatedAt` and clears the stale badge.
+- **What was wrong / what I changed**:
+  - While staging step commits with `git add -A` while the Vite dev server had run, an untracked Vite dependency cache file (`client/.vite/deps_temp_3415bc7d/package.json`) slipped into Git history because `.vite/` was missing from the root `.gitignore`. I caught it during `git status` / branch review, removed `client/.vite/` from Git tracking (`git rm -r --cached client/.vite`), added `.vite/` to `.gitignore`, and documented the rule in `CLAUDE.md`.
+- **What I learned**:
+  - Always inspect `git status` before running `git add -A` when dev servers (`vite`, `tsx watch`) are active, and enforce critical security invariants (contact masking, ownership checks, and Express static-before-param route order) in backend services/routes rather than relying on the UI.

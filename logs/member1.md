@@ -1,0 +1,18 @@
+# AI Engineering Log – Member 1 (BookLoop)
+
+## 2026-12-09 – US-02: Browse, Search, Filter, Sort & Paginate Listings
+
+- **Goal**: Implement public textbook discovery (`GET /api/listings` and `/`) supporting `AVAILABLE`-only default feed, case-insensitive search across `title` and normalized `courseCode`, combinable filters (`condition`, `bookType`, `maxPrice`), sorting (`newest`, `price_asc`, `price_desc`), pagination (`{ items, total, page, totalPages }`), and the client-side 14-day stale warning badge.
+- **Key prompt(s)**:
+  - *"Read `docs/PRD.md` and `CLAUDE.md` strictly. Plan US-02 (Browse, Search, Filter, Sort & Paginate Listings) only—do not implement US-07 course chips yet. Present a step-by-step plan and execute Step 1 after approval."*
+- **What the agent did**:
+  - Added strict `zod` query validation (`listListingsQuerySchema`) in `server/src/schemas/listing.schema.ts` with `page = 1`, `limit = 20` (max `50`), and `400 { "error": "..." }` on invalid query params.
+  - Updated `listAvailableListings` in `server/src/services/listings.service.ts` to filter `status = "AVAILABLE"`, normalize `q` for course code matching (so `"jpd 113"` matches `"JPD113"`), apply combinable filters/sorting, and return `{ items, total, page, totalPages }`.
+  - Built `ListingFilters.tsx`, updated `ListingsPage.tsx` with debounced search/pagination controls, and added `formatRelativeAge` in `ListingCard.tsx` to render `"14+ days old — confirm availability"` when `updatedAt` is strictly older than 14 days.
+- **What I checked**:
+  - Reviewed `git diff` line-by-line across all 8 modified application files (`listing.schema.ts`, `listings.service.ts`, `listing.ts`, `listings.ts`, `ListingFilters.tsx`, `ListingCard.tsx`, `ListingsPage.tsx`, and `App.css`).
+  - Tested `GET /api/listings` manually with `?q=jpd 113`, `?q=minna`, combinable filters (`condition=GOOD&bookType=ORIGINAL&maxPrice=80000&sort=price_asc`), out-of-range query params (`limit=100`, `maxPrice=-5` → HTTP `400`), and backdated timestamps (> 14 days) to confirm the stale badge logic.
+- **What was wrong / what I changed**:
+  - Instead of stopping after Step 1 for checkpoint review, the agent executed all planned backend and frontend steps in a single turn across 8 application files. Although the code passed our manual checks without scope creep into US-07, reviewing a 500+ line multi-file diff at once was much slower and riskier. We immediately added an explicit one-step-at-a-time approval rule to `CLAUDE.md` before starting US-03.
+- **What I learned**:
+  - AI agents tend to optimize for completing the whole plan unless constrained both in `CLAUDE.md` and in each turn's prompt (`"Proceed with Step 1 only, then stop"`). Persistent workflow rules in `CLAUDE.md` keep diffs small, reviewable, and easy to commit atomically.
