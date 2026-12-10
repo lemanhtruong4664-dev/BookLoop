@@ -365,3 +365,90 @@ body {
   color: #475569;
   font-weight: 500;
 }
+
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.auth-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-status-muted {
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.auth-user-chip {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 0.32rem 0.75rem;
+  border-radius: 9999px;
+}
+
+.btn-inline {
+  width: auto;
+}
+
+.auth-layout {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 440px;
+  padding: 1.5rem;
+}
+
+.auth-panel h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+
+.auth-subtitle {
+  margin: 0 0 1.15rem;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.auth-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.btn-link {
+  font: inherit;
+  font-weight: 600;
+  color: #ea580c;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.btn-link:hover:not(:disabled) {
+  color: #c2410c;
+  text-decoration: underline;
+}
+
+.btn-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

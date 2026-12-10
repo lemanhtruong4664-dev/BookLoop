@@ -9,6 +9,7 @@ import {
 import { ListingCard } from '../components/ListingCard';
 import { ListingFilters } from '../components/ListingFilters';
 import { ListingForm } from '../components/ListingForm';
+import type { AuthUser } from '../types/auth';
 import type {
   BookType,
   Listing,
@@ -16,6 +17,14 @@ import type {
   ListingInput,
   ListingSortOption,
 } from '../types/listing';
+
+interface ListingsPageProps {
+  currentUser?: AuthUser | null;
+  isAuthLoading?: boolean;
+  onNavigateLogin?: () => void;
+  onNavigateRegister?: () => void;
+  onLogout?: () => void;
+}
 
 function parseMaxPriceInput(
   raw: string
@@ -36,7 +45,13 @@ function parseMaxPriceInput(
   return { valid: true, value: parsed };
 }
 
-export function ListingsPage() {
+export function ListingsPage({
+  currentUser = null,
+  isAuthLoading = false,
+  onNavigateLogin,
+  onNavigateRegister,
+  onLogout,
+}: ListingsPageProps = {}) {
   const [items, setItems] = useState<Listing[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -259,7 +274,44 @@ export function ListingsPage() {
             FPT University (Da Nang) – Second-Hand Campus Textbook Exchange
           </p>
         </div>
-        <span className="stats-pill">{total} available</span>
+        <div className="header-right">
+          <span className="stats-pill">{total} available</span>
+          <div className="auth-bar">
+            {isAuthLoading ? (
+              <span className="auth-status-muted">Checking session...</span>
+            ) : currentUser ? (
+              <>
+                <span className="auth-user-chip" title={currentUser.email}>
+                  {currentUser.displayName}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onLogout}
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onNavigateLogin}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm btn-inline"
+                  onClick={onNavigateRegister}
+                >
+                  Register
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </header>
 
       <main className="main-grid">
