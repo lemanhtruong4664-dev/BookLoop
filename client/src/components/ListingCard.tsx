@@ -5,7 +5,10 @@ interface ListingCardProps {
   isEditing: boolean;
   canManage: boolean;
   isAuthenticated: boolean;
+  showStatusBadge?: boolean;
+  isUpdatingStatus?: boolean;
   onSignIn?: () => void;
+  onToggleStatus?: (listing: Listing) => void;
   onEdit: (listing: Listing) => void;
   onDelete: (listing: Listing) => void;
 }
@@ -55,7 +58,10 @@ export function ListingCard({
   isEditing,
   canManage,
   isAuthenticated,
+  showStatusBadge = false,
+  isUpdatingStatus = false,
   onSignIn,
+  onToggleStatus,
   onEdit,
   onDelete,
 }: ListingCardProps) {
@@ -84,10 +90,29 @@ export function ListingCard({
     return 'Sign in to view seller contact';
   }
 
+  const isSold = listing.status === 'SOLD';
+  const shouldShowStatusBadge = showStatusBadge || isSold;
+  const cardClassNames = [
+    'listing-card',
+    isSold ? 'listing-card-sold' : '',
+    isEditing ? 'listing-card-editing' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <article className={`listing-card ${isEditing ? 'listing-card-editing' : ''}`}>
+    <article className={cardClassNames}>
       <div className="listing-card-top">
         <div className="badge-group">
+          {shouldShowStatusBadge && (
+            <span
+              className={`badge ${
+                isSold ? 'badge-status-sold' : 'badge-status-available'
+              }`}
+            >
+              {isSold ? 'Sold' : 'Available'}
+            </span>
+          )}
           <span className="badge badge-course">{listing.courseCode}</span>
           <span className="badge badge-condition">
             {CONDITION_LABELS[listing.condition] ?? listing.condition}
@@ -117,10 +142,27 @@ export function ListingCard({
 
       {canManage && (
         <div className="listing-actions">
+          {onToggleStatus && (
+            <button
+              type="button"
+              className={`btn btn-sm ${
+                isSold ? 'btn-status-reopen' : 'btn-status-sold'
+              }`}
+              onClick={() => onToggleStatus(listing)}
+              disabled={isUpdatingStatus}
+            >
+              {isUpdatingStatus
+                ? 'Updating...'
+                : isSold
+                  ? 'Reopen as Available'
+                  : 'Mark as Sold'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => onEdit(listing)}
+            disabled={isUpdatingStatus}
           >
             Edit
           </button>
@@ -128,6 +170,7 @@ export function ListingCard({
             type="button"
             className="btn btn-danger btn-sm"
             onClick={() => onDelete(listing)}
+            disabled={isUpdatingStatus}
           >
             Delete
           </button>
