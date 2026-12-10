@@ -11,6 +11,8 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: 'file:./test.db',
       JWT_SECRET: 'bookloop-test-jwt-secret-at-least-32-chars',
+      AUTH_RATE_LIMIT_MAX: '1000',
+      API_RATE_LIMIT_MAX: '1000',
     },
   },
 });
