@@ -5,6 +5,18 @@ import type {
   ListingSortOption,
 } from '../types/listing';
 
+export const QUICK_COURSE_CODES = [
+  'JPD113',
+  'JPD123',
+  'MAE101',
+  'MAD101',
+  'PRO192',
+] as const;
+
+export function normalizeCourseChipQuery(value: string): string {
+  return value.replace(/[\s-]+/g, '').toUpperCase();
+}
+
 interface ListingFiltersProps {
   q: string;
   condition: ListingCondition | '';
@@ -13,6 +25,7 @@ interface ListingFiltersProps {
   sort: ListingSortOption;
   hasActiveFilters: boolean;
   onSearchChange: (value: string) => void;
+  onCourseChipClick?: (courseCode: string) => void;
   onConditionChange: (value: ListingCondition | '') => void;
   onBookTypeChange: (value: BookType | '') => void;
   onMaxPriceChange: (value: string) => void;
@@ -29,6 +42,7 @@ export function ListingFilters({
   sort,
   hasActiveFilters,
   onSearchChange,
+  onCourseChipClick,
   onConditionChange,
   onBookTypeChange,
   onMaxPriceChange,
@@ -36,9 +50,19 @@ export function ListingFilters({
   onSubmit,
   onReset,
 }: ListingFiltersProps) {
+  const normalizedQ = normalizeCourseChipQuery(q);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit();
+  }
+
+  function handleChipClick(courseCode: string) {
+    if (onCourseChipClick) {
+      onCourseChipClick(courseCode);
+      return;
+    }
+    onSearchChange(normalizedQ === courseCode ? '' : courseCode);
   }
 
   return (
@@ -54,6 +78,28 @@ export function ListingFilters({
             placeholder="e.g., jpd 113, MAE101, Minna no Nihongo..."
           />
         </div>
+      </div>
+
+      <div
+        className="course-chips-row"
+        role="group"
+        aria-label="Quick FPTU courses"
+      >
+        <span className="course-chips-label">Popular courses:</span>
+        {QUICK_COURSE_CODES.map((courseCode) => {
+          const isActive = normalizedQ === courseCode;
+          return (
+            <button
+              key={courseCode}
+              type="button"
+              className={`course-chip${isActive ? ' course-chip-active' : ''}`}
+              aria-pressed={isActive}
+              onClick={() => handleChipClick(courseCode)}
+            >
+              {courseCode}
+            </button>
+          );
+        })}
       </div>
 
       <div className="filters-controls-row">
