@@ -1,4 +1,4 @@
-# AI Engineering Log – Member 3 (BookLoop)
+# AI Engineering Log – Từ Thị Vân Anh (DE180737) – BookLoop
 
 ## 2026-12-09 – US-04 & US-05: Contact Privacy, Ownership Enforcement & My Listings
 
@@ -18,3 +18,11 @@
   - While staging step commits with `git add -A` while the Vite dev server had run, an untracked Vite dependency cache file (`client/.vite/deps_temp_3415bc7d/package.json`) slipped into Git history because `.vite/` was missing from the root `.gitignore`. I caught it during `git status` / branch review, removed `client/.vite/` from Git tracking (`git rm -r --cached client/.vite`), added `.vite/` to `.gitignore`, and documented the rule in `CLAUDE.md`.
 - **What I learned**:
   - Always inspect `git status` before running `git add -A` when dev servers (`vite`, `tsx watch`) are active, and enforce critical security invariants (contact masking, ownership checks, and Express static-before-param route order) in backend services/routes rather than relying on the UI.
+
+## 2026-12-10 – Lab 05: Playwright MCP Setup (`.mcp.json`) & `docs/automations.md`
+- **Goal:** Connect the official Playwright MCP server at project scope for browser testing and document all 3 BookLoop automations with before-vs-after metrics and safety guardrails.
+- **Key prompt(s):** Created `.mcp.json` for `@playwright/mcp@latest`, then asked the agent to read `.claude/commands/test-and-fix.md`, `.claude/agents/code-reviewer.md`, and `.mcp.json` to generate `docs/automations.md`.
+- **What the agent did:** Created `.mcp.json` and `docs/automations.md` covering Goal, Design, How to run, Before vs. after, and Safety for all 3 automations, merged via `feat/lab05-automations`.
+- **What I checked:** Ran `npx @playwright/mcp@latest --version` (`0.0.86`) locally to confirm the package works, verified `.mcp.json` only references the official Playwright MCP package, and checked all 5 required sections in `docs/automations.md`.
+- **What was wrong / what I changed:** Made a typo (`git add ,mcp,json`) when staging `.mcp.json` and corrected it to `git add .mcp.json`; also verified no personal paths or secrets were committed in `.mcp.json`.
+- **What I learned:** Committing project-scoped `.mcp.json` and limiting MCP servers to official packages keeps browser automation reproducible and safe for the whole team.

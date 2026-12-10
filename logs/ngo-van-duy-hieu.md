@@ -1,4 +1,4 @@
-# AI Engineering Log – Member 1 (BookLoop)
+# AI Engineering Log – Ngô Văn Duy Hiếu (DE180762) – BookLoop
 
 ## 2026-12-09 – US-02: Browse, Search, Filter, Sort & Paginate Listings
 
@@ -16,3 +16,11 @@
   - Instead of stopping after Step 1 for checkpoint review, the agent executed all planned backend and frontend steps in a single turn across 8 application files. Although the code passed our manual checks without scope creep into US-07, reviewing a 500+ line multi-file diff at once was much slower and riskier. We immediately added an explicit one-step-at-a-time approval rule to `CLAUDE.md` before starting US-03.
 - **What I learned**:
   - AI agents tend to optimize for completing the whole plan unless constrained both in `CLAUDE.md` and in each turn's prompt (`"Proceed with Step 1 only, then stop"`). Persistent workflow rules in `CLAUDE.md` keep diffs small, reviewable, and easy to commit atomically.
+
+## 2026-12-10 – Lab 05: Read-Only `code-reviewer` Subagent & Feature 4 (`US-07`) PR Review
+- **Goal:** Automate pre-PR code review against `docs/PRD.md` and `CLAUDE.md` using a read-only subagent, then validate Feature 4 (`US-07`) before merging.
+- **Key prompt(s):** Created `.claude/agents/code-reviewer.md` with `tools: Read, Grep, Glob, Bash`, then ran it in a fresh conversation on `feat/us-07-course-chips`.
+- **What the agent did:** Reviewed all 4 changed files for `US-07` + URL sync without editing any file, verified `27/27` client tests and `tsc --noEmit`, reported 3 `[LOW]` findings, and concluded `Ready for PR: yes`.
+- **What I checked:** Verified the subagent respected read-only constraints, checked its 3 `[LOW]` findings against the actual lines (`ListingsPage.tsx:78`, `ListingsPage.tsx:591`, `us07-course-chips.test.tsx:199`), and approved the PR on GitHub.
+- **What was wrong / what I changed:** When running `code-reviewer` before committing, `git diff main...HEAD` was empty because changes were still uncommitted; we noted to check both `git diff` and `git status` (or commit first) so untracked test files are always reviewed.
+- **What I learned:** Running a read-only reviewer subagent in a fresh context avoids confirmation bias and catches subtle UI/test issues without risking unintended code edits.
