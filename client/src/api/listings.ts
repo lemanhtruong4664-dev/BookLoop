@@ -79,9 +79,13 @@ export async function fetchMyListings(
   return handleJsonResponse<Listing[]>(response);
 }
 
-export async function fetchListingById(id: string): Promise<Listing> {
+export async function fetchListingById(
+  id: string,
+  signal?: AbortSignal
+): Promise<Listing> {
   const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
     headers: buildRequestHeaders(),
+    signal,
   });
   return handleJsonResponse<Listing>(response);
 }

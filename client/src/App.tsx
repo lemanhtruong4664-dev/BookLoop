@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchCurrentUser, getStoredToken, logout } from './api/auth';
 import { AuthPage, type AuthMode } from './pages/AuthPage';
+import { ListingDetailPage } from './pages/ListingDetailPage';
 import { ListingsPage } from './pages/ListingsPage';
 import { MyListingsPage } from './pages/MyListingsPage';
 import type { AuthUser } from './types/auth';
@@ -11,6 +12,25 @@ function normalizePathname(pathname: string): string {
     return pathname.slice(0, -1);
   }
   return pathname || '/';
+}
+
+const LISTING_DETAIL_PATH = /^\/listings\/([^/]+)$/;
+
+/** Returns the listing id for `/listings/:id`, or null for any other path. */
+function matchListingDetailPath(pathname: string): string | null {
+  const match = LISTING_DETAIL_PATH.exec(pathname);
+  if (!match) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+
+function listingDetailPath(id: string): string {
+  return `/listings/${encodeURIComponent(id)}`;
 }
 
 export function App() {
@@ -116,6 +136,25 @@ export function App() {
         onNavigateHome={() => navigate('/')}
         onNavigateLogin={() => navigateToAuth('login', '/my-listings')}
         onNavigateRegister={() => navigateToAuth('register', '/my-listings')}
+        onNavigateListing={(id) => navigate(listingDetailPath(id))}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  const detailListingId = matchListingDetailPath(pathname);
+  if (detailListingId) {
+    return (
+      <ListingDetailPage
+        listingId={detailListingId}
+        currentUser={currentUser}
+        isAuthLoading={isAuthLoading}
+        onNavigateHome={() => navigate('/')}
+        onNavigateLogin={() => navigateToAuth('login', pathname)}
+        onNavigateRegister={() => navigateToAuth('register', pathname)}
+        onNavigateMyListings={
+          currentUser ? () => navigate('/my-listings') : undefined
+        }
         onLogout={() => void handleLogout()}
       />
     );
@@ -128,6 +167,7 @@ export function App() {
       onNavigateLogin={() => navigateToAuth('login', '/')}
       onNavigateRegister={() => navigateToAuth('register', '/')}
       onNavigateMyListings={() => navigate('/my-listings')}
+      onNavigateListing={(id) => navigate(listingDetailPath(id))}
       onLogout={() => void handleLogout()}
     />
   );

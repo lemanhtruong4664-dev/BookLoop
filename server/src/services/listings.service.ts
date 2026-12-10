@@ -10,6 +10,16 @@ import {
 
 export type PublicListing = Omit<Listing, 'contactInfo'> & {
   contactInfo: string | null;
+  sellerDisplayName: string | null;
+};
+
+// Only the seller's displayName is ever selected from User (never email or passwordHash).
+const sellerDisplayNameInclude = {
+  owner: { select: { displayName: true } },
+} satisfies Prisma.ListingInclude;
+
+export type ListingWithSeller = Listing & {
+  owner: { displayName: string } | null;
 };
 
 export interface PaginatedListingsResult {
@@ -34,19 +44,25 @@ export class ListingForbiddenError extends Error {
 }
 
 export function sanitizeListingForViewer(
-  listing: Listing,
+  listingWithSeller: ListingWithSeller,
   viewerUserId?: string
 ): PublicListing {
+  const { owner, ...listing } = listingWithSeller;
+  const base: PublicListing = {
+    ...listing,
+    sellerDisplayName: owner?.displayName ?? null,
+  };
+
   if (!viewerUserId) {
-    return { ...listing, contactInfo: null };
+    return { ...base, contactInfo: null };
   }
 
   if (listing.status === 'SOLD') {
     const isOwner = Boolean(listing.ownerId && listing.ownerId === viewerUserId);
-    return isOwner ? listing : { ...listing, contactInfo: null };
+    return isOwner ? base : { ...base, contactInfo: null };
   }
 
-  return listing;
+  return base;
 }
 
 function buildOrderBy(
@@ -103,6 +119,7 @@ export async function listAvailableListings(
   const [items, total] = await Promise.all([
     prisma.listing.findMany({
       where,
+      include: sellerDisplayNameInclude,
       orderBy: buildOrderBy(sort),
       skip: (page - 1) * limit,
       take: limit,
@@ -133,6 +150,7 @@ export async function getListingById(
 ): Promise<PublicListing | null> {
   const listing = await prisma.listing.findUnique({
     where: { id },
+    include: sellerDisplayNameInclude,
   });
 
   if (!listing) {

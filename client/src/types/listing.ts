@@ -14,6 +14,8 @@ export interface Listing {
   contactInfo: string | null;
   notes: string | null;
   ownerId: string | null;
+  /** Seller's public display name (present on GET /api/listings and GET /api/listings/:id). */
+  sellerDisplayName?: string | null;
   createdAt: string;
   updatedAt: string;
 }

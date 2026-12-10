@@ -24,6 +24,7 @@ interface ListingsPageProps {
   onNavigateLogin?: () => void;
   onNavigateRegister?: () => void;
   onNavigateMyListings?: () => void;
+  onNavigateListing?: (id: string) => void;
   onLogout?: () => void;
 }
 
@@ -52,6 +53,7 @@ export function ListingsPage({
   onNavigateLogin,
   onNavigateRegister,
   onNavigateMyListings,
+  onNavigateListing,
   onLogout,
 }: ListingsPageProps = {}) {
   const [items, setItems] = useState<Listing[]>([]);
@@ -438,6 +440,11 @@ export function ListingsPage({
                     canManage={canManage}
                     isAuthenticated={Boolean(currentUser)}
                     onSignIn={onNavigateLogin}
+                    onOpenDetail={
+                      onNavigateListing
+                        ? (item) => onNavigateListing(item.id)
+                        : undefined
+                    }
                     onEdit={(item) => void handleStartEdit(item)}
                     onDelete={(item) => void handleDelete(item)}
                   />
