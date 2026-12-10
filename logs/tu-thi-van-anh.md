@@ -35,3 +35,11 @@
   - Ran the Playwright E2E regression suite (`2/2` tests passing) to confirm core user flows remained intact after the UI overhaul.
 - **What I learned:** Pairing a 375 px responsive check, keyboard `Tab` walkthrough, Lighthouse audit, and Playwright E2E regression tests catches visual and accessibility regressions that unit tests alone miss.
 
+## 2026-12-10 – Session 7 (Lab 07): Mandatory Manual Security Checks & Regression Verification
+- **Goal:** Verify all 5 mandatory manual security checks (IDOR, `bcrypt`, secrets/Git history, XSS, and stack-trace leakage), review prompt-injection exposure surfaces, and confirm full test/build stability on `sec/scan-and-fix`.
+- **What I did & checked:**
+  - Audited `auth.middleware.ts`, `listings.service.ts`, `auth.service.ts`, `app.ts`, `client/src/`, and Git history: confirmed `401`/`403` ownership checks & server-side `contactInfo` masking, `bcryptjs` (`SALT_ROUNDS = 10`) with no `passwordHash` serialization, `0` committed `.env` files, `0` `dangerouslySetInnerHTML` usages, and generic `500`/`400`/`413` JSON errors with no stack traces.
+  - Verified `server/tests/security-hardening.test.ts` alongside the full `npm test` (91 tests) and `npm run build` suites.
+- **What I learned:** Automated scanners catch supply-chain and dependency issues, but targeted manual checks for IDOR, secret history, and error leakage remain essential to confirm business-logic security invariants.
+
+

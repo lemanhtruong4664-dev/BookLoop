@@ -34,3 +34,11 @@
   - Resolved all `[HIGH]` and `[MED]` `code-reviewer` findings and added 7 new component unit tests, bringing the full suite to `79/79` passing tests.
 - **What I learned:** Centralizing colour and spacing tokens in `client/src/styles/tokens.css` and codifying the rule in `CLAUDE.md` prevents style drift across AI-assisted frontend edits while keeping backend contracts untouched.
 
+## 2026-12-10 – Session 7 (Lab 07): Backend Security Hardening (`sec/scan-and-fix`)
+- **Goal:** Remediate all 5 backend security findings from the AI Security Review with atomic commits and automated Vitest + Supertest regression coverage.
+- **What I did & checked:**
+  - Implemented Fixes 1–5 across commits `61edfb7`, `8fad0a3`, `402fae4`, and `7239ceb`: tiered `express-rate-limit` on `/api/auth/*` and `/api/*`, eager `validateJwtSecret()` startup validation (`>= 32` chars, placeholder blocklist), `CORS_ORIGIN` allowlist, `helmet()` security headers, `16kb` JSON payload cap (`413`), and strict `.max()` bounds across auth/listing `zod` schemas.
+  - Added dedicated security regression tests in `server/tests/security-hardening.test.ts` and verified all 91 unit/API tests and production builds pass cleanly.
+- **What I learned:** Express defaults (`cors()`, `100kb` JSON body, `X-Powered-By`) and unbounded `zod` schemas are easy to overlook during rapid feature builds; enforcing strict startup validation and payload/rate limits early closes brute-force, misconfiguration, and DoS vectors cleanly.
+
+

@@ -32,3 +32,11 @@
   - Verified the `code-reviewer` subagent findings on `feat/ui-listings`, confirmed fixes were addressed, and reviewed/merged the PR into `main`.
 - **What I learned:** Grounding UI option selection in concrete PRD user flows and 375 px mobile ergonomics—paired with an automated `code-reviewer` pass—keeps design decisions objective and PR merges low-risk.
 
+## 2026-12-10 – Session 7 (Lab 07): Security Scan Coordination, CI Gates & Security Report
+- **Goal:** Coordinate Lab 07 (`sec/scan-and-fix`) end-to-end: run Semgrep SAST and `npm audit`, resolve CI supply-chain findings, add automated CI security gates, codify agent security rules in `CLAUDE.md`, and publish `docs/security-report.md`.
+- **What I did & checked:**
+  - Ran `semgrep scan --config auto` (found 2 blocking `github-actions-mutable-action-tag` issues in `.github/workflows/ci.yml`) and `npm audit --workspaces` (triaged 10 advisories; verified non-breaking `npm audit fix` had no safe upgrades and documented dev-only / mitigated risks).
+  - Pinned `actions/checkout` (`3d3c42e5aac5ba805825da76410c181273ba90b1`) and `actions/setup-node` (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`) to 40-char commit SHAs, added the `security` (`semgrep/semgrep`) CI job and `npm audit --audit-level=high` step, added `## Security rules (added in Session 7)` to `CLAUDE.md`, and compiled `docs/security-report.md` (including Prompt Injection analysis).
+- **What I learned:** Pinning CI Actions to commit SHAs and gating PRs with Semgrep + persistent `CLAUDE.md` security rules turns one-off security fixes into repeatable guardrails, while human permission prompts—not model judgment alone—are what stop indirect prompt injection.
+
+
