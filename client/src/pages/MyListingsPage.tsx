@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
+  bumpListing,
   deleteListing,
   fetchListingById,
   fetchMyListings,
@@ -36,6 +37,9 @@ export function MyListingsPage({
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [bumpingId, setBumpingId] = useState<string | null>(null);
+  const [refreshedId, setRefreshedId] = useState<string | null>(null);
+  const refreshedTimerRef = useRef<number | null>(null);
 
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
@@ -89,6 +93,29 @@ export function MyListingsPage({
       controller.abort();
     };
   }, [currentUserId, isAuthLoading, loadMyListings]);
+
+  useEffect(() => () => {
+    if (refreshedTimerRef.current !== null) window.clearTimeout(refreshedTimerRef.current);
+  }, []);
+
+  async function handleBump(listing: Listing) {
+    setBumpingId(listing.id);
+    setListError(null);
+    try {
+      const updated = await bumpListing(listing.id);
+      setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      if (editingListing?.id === updated.id) setEditingListing(updated);
+      setRefreshedId(updated.id);
+      if (refreshedTimerRef.current !== null) window.clearTimeout(refreshedTimerRef.current);
+      refreshedTimerRef.current = window.setTimeout(() => {
+        setRefreshedId((curr) => (curr === updated.id ? null : curr));
+      }, 2500);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'Failed to refresh listing');
+    } finally {
+      setBumpingId(null);
+    }
+  }
 
   async function handleToggleStatus(listing: Listing) {
     const nextStatus = listing.status === 'AVAILABLE' ? 'SOLD' : 'AVAILABLE';
@@ -328,7 +355,10 @@ export function MyListingsPage({
                       isAuthenticated={true}
                       showStatusBadge={true}
                       isUpdatingStatus={updatingStatusId === listing.id}
+                      isBumping={bumpingId === listing.id}
+                      isRecentlyBumped={refreshedId === listing.id}
                       onToggleStatus={(item) => void handleToggleStatus(item)}
+                      onBump={(item) => void handleBump(item)}
                       onOpenDetail={
                         onNavigateListing
                           ? (item) => onNavigateListing(item.id)

@@ -43,6 +43,13 @@ export class ListingForbiddenError extends Error {
   }
 }
 
+export class ListingNotAvailableError extends Error {
+  constructor() {
+    super('Only available listings can be bumped');
+    this.name = 'ListingNotAvailableError';
+  }
+}
+
 export function sanitizeListingForViewer(
   listingWithSeller: ListingWithSeller,
   viewerUserId?: string
@@ -144,6 +151,15 @@ export async function listMyListings(ownerId: string): Promise<Listing[]> {
   });
 }
 
+export async function getLatestContactInfo(ownerId: string): Promise<string | null> {
+  const latest = await prisma.listing.findFirst({
+    where: { ownerId },
+    orderBy: [{ createdAt: 'desc' }, { updatedAt: 'desc' }],
+    select: { contactInfo: true },
+  });
+  return latest?.contactInfo ?? null;
+}
+
 export async function getListingById(
   id: string,
   viewerUserId?: string
@@ -236,6 +252,18 @@ export async function updateListingStatus(
       updatedAt: new Date(),
     },
   });
+}
+
+export async function bumpListing(id: string, requesterUserId: string): Promise<Listing> {
+  const existing = await prisma.listing.findUnique({
+    where: { id },
+    select: { id: true, ownerId: true, status: true },
+  });
+  if (!existing) throw new ListingNotFoundError();
+  if (!existing.ownerId || existing.ownerId !== requesterUserId) throw new ListingForbiddenError();
+  if (existing.status !== 'AVAILABLE') throw new ListingNotAvailableError();
+
+  return prisma.listing.update({ where: { id }, data: { updatedAt: new Date() } });
 }
 
 export async function deleteListing(

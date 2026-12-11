@@ -9,6 +9,7 @@ import {
 import {
   createListing,
   deleteListing,
+  fetchLatestContactInfo,
   fetchListingById,
   fetchListings,
   updateListing,
@@ -188,6 +189,7 @@ export function ListingsPage({
   const [sort, setSort] = useState<ListingSortOption>(initialUrlState.sort);
 
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [latestContactInfo, setLatestContactInfo] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -196,8 +198,25 @@ export function ListingsPage({
   useEffect(() => {
     if (!currentUserId) {
       setEditingListing(null);
+      setLatestContactInfo('');
       setFormError(null);
+      return;
     }
+
+    const controller = new AbortController();
+    fetchLatestContactInfo(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setLatestContactInfo(data.contactInfo ?? '');
+        }
+      })
+      .catch(() => {
+        // Non-blocking: leave input empty if pre-fill lookup fails
+      });
+
+    return () => {
+      controller.abort();
+    };
   }, [currentUserId]);
 
   const hasActiveFilters =
@@ -389,7 +408,10 @@ export function ListingsPage({
         setEditingListing(null);
         await loadListings(page);
       } else {
-        await createListing(input);
+        const created = await createListing(input);
+        if (created.contactInfo) {
+          setLatestContactInfo(created.contactInfo);
+        }
         setPage(1);
         await loadListings(1);
       }
@@ -500,6 +522,7 @@ export function ListingsPage({
           {currentUser ? (
             <ListingForm
               editingListing={editingListing}
+              defaultContactInfo={latestContactInfo}
               isSubmitting={isSubmitting}
               errorMessage={formError}
               onSubmit={handleFormSubmit}

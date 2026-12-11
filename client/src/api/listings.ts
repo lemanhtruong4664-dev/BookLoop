@@ -79,6 +79,16 @@ export async function fetchMyListings(
   return handleJsonResponse<Listing[]>(response);
 }
 
+export async function fetchLatestContactInfo(
+  signal?: AbortSignal
+): Promise<{ contactInfo: string | null }> {
+  const response = await fetch(`${BASE_URL}/latest-contact`, {
+    headers: buildRequestHeaders(),
+    signal,
+  });
+  return handleJsonResponse<{ contactInfo: string | null }>(response);
+}
+
 export async function fetchListingById(
   id: string,
   signal?: AbortSignal
@@ -123,6 +133,14 @@ export async function updateListingStatus(
       body: JSON.stringify({ status }),
     }
   );
+  return handleJsonResponse<Listing>(response);
+}
+
+export async function bumpListing(id: string): Promise<Listing> {
+  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}/bump`, {
+    method: 'POST',
+    headers: buildRequestHeaders(),
+  });
   return handleJsonResponse<Listing>(response);
 }
 
