@@ -1,4 +1,5 @@
 import { getStoredToken } from './auth';
+import { buildApiUrl } from './config';
 import type {
   Listing,
   ListingInput,
@@ -6,8 +7,6 @@ import type {
   ListingStatus,
   PaginatedListingsResponse,
 } from '../types/listing';
-
-const BASE_URL = '/api/listings';
 
 function buildRequestHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -62,17 +61,20 @@ export async function fetchListings(
     searchParams.set('sort', params.sort);
   }
 
-  const response = await fetch(`${BASE_URL}?${searchParams.toString()}`, {
-    headers: buildRequestHeaders(),
-    signal,
-  });
+  const response = await fetch(
+    buildApiUrl(`/api/listings?${searchParams.toString()}`),
+    {
+      headers: buildRequestHeaders(),
+      signal,
+    }
+  );
   return handleJsonResponse<PaginatedListingsResponse>(response);
 }
 
 export async function fetchMyListings(
   signal?: AbortSignal
 ): Promise<Listing[]> {
-  const response = await fetch(`${BASE_URL}/mine`, {
+  const response = await fetch(buildApiUrl('/api/listings/mine'), {
     headers: buildRequestHeaders(),
     signal,
   });
@@ -82,7 +84,7 @@ export async function fetchMyListings(
 export async function fetchLatestContactInfo(
   signal?: AbortSignal
 ): Promise<{ contactInfo: string | null }> {
-  const response = await fetch(`${BASE_URL}/latest-contact`, {
+  const response = await fetch(buildApiUrl('/api/listings/latest-contact'), {
     headers: buildRequestHeaders(),
     signal,
   });
@@ -93,15 +95,18 @@ export async function fetchListingById(
   id: string,
   signal?: AbortSignal
 ): Promise<Listing> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
-    headers: buildRequestHeaders(),
-    signal,
-  });
+  const response = await fetch(
+    buildApiUrl(`/api/listings/${encodeURIComponent(id)}`),
+    {
+      headers: buildRequestHeaders(),
+      signal,
+    }
+  );
   return handleJsonResponse<Listing>(response);
 }
 
 export async function createListing(input: ListingInput): Promise<Listing> {
-  const response = await fetch(BASE_URL, {
+  const response = await fetch(buildApiUrl('/api/listings'), {
     method: 'POST',
     headers: buildRequestHeaders(true),
     body: JSON.stringify(input),
@@ -113,11 +118,14 @@ export async function updateListing(
   id: string,
   input: ListingInput
 ): Promise<Listing> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: buildRequestHeaders(true),
-    body: JSON.stringify(input),
-  });
+  const response = await fetch(
+    buildApiUrl(`/api/listings/${encodeURIComponent(id)}`),
+    {
+      method: 'PUT',
+      headers: buildRequestHeaders(true),
+      body: JSON.stringify(input),
+    }
+  );
   return handleJsonResponse<Listing>(response);
 }
 
@@ -126,7 +134,7 @@ export async function updateListingStatus(
   status: ListingStatus
 ): Promise<Listing> {
   const response = await fetch(
-    `${BASE_URL}/${encodeURIComponent(id)}/status`,
+    buildApiUrl(`/api/listings/${encodeURIComponent(id)}/status`),
     {
       method: 'PATCH',
       headers: buildRequestHeaders(true),
@@ -137,18 +145,24 @@ export async function updateListingStatus(
 }
 
 export async function bumpListing(id: string): Promise<Listing> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}/bump`, {
-    method: 'POST',
-    headers: buildRequestHeaders(),
-  });
+  const response = await fetch(
+    buildApiUrl(`/api/listings/${encodeURIComponent(id)}/bump`),
+    {
+      method: 'POST',
+      headers: buildRequestHeaders(),
+    }
+  );
   return handleJsonResponse<Listing>(response);
 }
 
 export async function deleteListing(id: string): Promise<void> {
-  const response = await fetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: buildRequestHeaders(),
-  });
+  const response = await fetch(
+    buildApiUrl(`/api/listings/${encodeURIComponent(id)}`),
+    {
+      method: 'DELETE',
+      headers: buildRequestHeaders(),
+    }
+  );
 
   if (!response.ok) {
     let message = `Failed to delete listing (${response.status})`;

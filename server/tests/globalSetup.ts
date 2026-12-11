@@ -20,14 +20,25 @@ function removeStaleTestDbFiles(): void {
 export default function setup(): void {
   removeStaleTestDbFiles();
 
-  execSync('npx prisma migrate deploy', {
+  const testEnv = {
+    ...process.env,
+    NODE_ENV: 'test',
+    DATABASE_URL: TEST_DATABASE_URL,
+    JWT_SECRET: TEST_JWT_SECRET,
+  };
+
+  execSync('npx prisma generate --schema=prisma/schema.sqlite.prisma', {
     cwd: SERVER_ROOT,
     stdio: 'pipe',
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      DATABASE_URL: TEST_DATABASE_URL,
-      JWT_SECRET: TEST_JWT_SECRET,
-    },
+    env: testEnv,
   });
+
+  execSync(
+    'npx prisma db push --schema=prisma/schema.sqlite.prisma --force-reset --skip-generate',
+    {
+      cwd: SERVER_ROOT,
+      stdio: 'pipe',
+      env: testEnv,
+    }
+  );
 }

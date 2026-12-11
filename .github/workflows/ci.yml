@@ -38,11 +38,16 @@ jobs:
         run: npm audit --audit-level=high
         continue-on-error: true
 
-      - name: Generate Prisma client
-        run: npx prisma generate --schema=server/prisma/schema.prisma
+      - name: Validate production Prisma schema (PostgreSQL)
+        env:
+          DATABASE_URL: "postgresql://ci:ci@localhost:5432/bookloop"
+        run: npx prisma validate --schema=server/prisma/schema.prisma
 
-      - name: Deploy Prisma migrations (test.db)
-        run: npx prisma migrate deploy --schema=server/prisma/schema.prisma
+      - name: Generate Prisma client (SQLite test schema)
+        run: npx prisma generate --schema=server/prisma/schema.sqlite.prisma
+
+      - name: Push Prisma schema (test.db)
+        run: npx prisma db push --schema=server/prisma/schema.sqlite.prisma --skip-generate
 
       - name: Run linter
         run: npm run lint --if-present

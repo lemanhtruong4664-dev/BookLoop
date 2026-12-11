@@ -13,7 +13,25 @@ describe('Listings API client (fetchListings, updateListingStatus)', () => {
 
   afterEach(() => {
     clearStoredToken();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it('prefixes requests with VITE_API_URL when configured (stripping trailing slash)', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://bookloop-api.onrender.com/');
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ items: [], total: 0, page: 1, totalPages: 0 }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    await fetchListings({ page: 1, limit: 10 });
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe(
+      'https://bookloop-api.onrender.com/api/listings?page=1&limit=10'
+    );
   });
 
   it('builds the query string with trimmed q, maxPrice=0 preserved, and default page/limit', async () => {
