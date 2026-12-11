@@ -23,7 +23,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npx prisma migrate deploy && npx tsx src/index.ts',
+      command:
+        'npx prisma generate --schema=prisma/schema.sqlite.prisma && npx prisma db push --schema=prisma/schema.sqlite.prisma --skip-generate && npx tsx src/index.ts',
       cwd: './server',
       url: 'http://localhost:3000/health',
       reuseExistingServer: false,

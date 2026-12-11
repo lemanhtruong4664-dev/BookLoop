@@ -2,13 +2,16 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
+import type { Logger } from 'pino';
+import { parseAllowedOrigins } from './env';
+import { createHttpLogger, logger as defaultLogger } from './lib/logger';
+import { prisma } from './lib/prisma';
 import { authRouter } from './routes/auth.routes';
 import { listingsRouter } from './routes/listings.routes';
 
 const DEFAULT_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const DEFAULT_API_RATE_LIMIT_MAX = 200;
 const DEFAULT_AUTH_RATE_LIMIT_MAX = 10;
-const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'];
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
   if (!value) {
@@ -18,19 +21,13 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function parseAllowedOrigins(value: string | undefined): string[] {
-  if (!value) {
-    return DEFAULT_CORS_ORIGINS;
-  }
-  const origins = value
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
-  return origins.length > 0 ? origins : DEFAULT_CORS_ORIGINS;
+export interface CreateAppOptions {
+  logger?: Logger;
 }
 
-export function createApp() {
+export function createApp(options: CreateAppOptions = {}) {
   const app = express();
+  const appLogger = options.logger ?? defaultLogger;
 
   app.set('trust proxy', 1);
 
@@ -63,20 +60,31 @@ export function createApp() {
     message: { error: 'Too many authentication attempts, please try again later' },
   });
 
-  const allowedOrigins = parseAllowedOrigins(process.env.CORS_ORIGIN);
+  const allowedOrigins = parseAllowedOrigins(
+    process.env.CORS_ORIGIN,
+    process.env.FRONTEND_URL
+  );
 
+  app.use(createHttpLogger(appLogger));
   app.use(helmet());
   app.use(
     cors({
       origin: allowedOrigins,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+      exposedHeaders: ['X-Request-Id'],
     })
   );
   app.use(express.json({ limit: '16kb' }));
 
-  app.get('/health', (_req, res) => {
-    res.status(200).json({ status: 'ok' });
+  app.get('/health', async (req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.status(200).json({ status: 'ok', db: 'ok' });
+    } catch (err) {
+      req.log.error({ err, requestId: String(req.id) }, 'Health check database query failed');
+      res.status(503).json({ status: 'degraded', db: 'down' });
+    }
   });
 
   app.use('/api', apiRateLimiter);
@@ -89,7 +97,7 @@ export function createApp() {
     res.status(404).json({ error: 'Endpoint not found' });
   });
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (
       err &&
       typeof err === 'object' &&
@@ -109,8 +117,14 @@ export function createApp() {
       return;
     }
 
-    console.error('Unhandled server error:', err);
-    res.status(500).json({ error: 'Internal server error' });
+    const requestId = req.id ? String(req.id) : 'unknown';
+    if (req.log) {
+      req.log.error({ err, requestId }, 'Unhandled server error');
+    } else {
+      appLogger.error({ err, requestId }, 'Unhandled server error');
+    }
+
+    res.status(500).json({ error: 'Internal error', requestId });
   });
 
   return app;

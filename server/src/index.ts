@@ -1,10 +1,21 @@
-import { validateJwtSecret } from './env';
+import { validateEnv } from './env';
+import { logger } from './lib/logger';
 import { app } from './app';
 
-validateJwtSecret(process.env.JWT_SECRET);
+let config;
+try {
+  config = validateEnv(process.env);
+} catch (err) {
+  const message =
+    err instanceof Error ? err.message : 'Invalid environment configuration';
+  logger.fatal({ err: message }, 'Server startup aborted due to invalid environment');
+  console.error(message);
+  process.exit(1);
+}
 
-const PORT = Number(process.env.PORT) || 3000;
-
-app.listen(PORT, () => {
-  console.log(`BookLoop server listening on http://localhost:${PORT}`);
+app.listen(config.port, () => {
+  logger.info(
+    { port: config.port, corsOrigins: config.corsOrigins },
+    `BookLoop server listening on http://localhost:${config.port}`
+  );
 });

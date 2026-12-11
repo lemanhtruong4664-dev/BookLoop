@@ -1,3 +1,4 @@
+import { buildApiUrl } from './config';
 import type {
   AuthResponse,
   AuthUser,
@@ -5,7 +6,6 @@ import type {
   RegisterInput,
 } from '../types/auth';
 
-const BASE_URL = '/api/auth';
 const TOKEN_STORAGE_KEY = 'bookloop_auth_token';
 
 export function getStoredToken(): string | null {
@@ -49,7 +49,7 @@ async function handleJsonResponse<T>(response: Response): Promise<T> {
 }
 
 export async function register(input: RegisterInput): Promise<AuthResponse> {
-  const response = await fetch(`${BASE_URL}/register`, {
+  const response = await fetch(buildApiUrl('/api/auth/register'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -60,7 +60,7 @@ export async function register(input: RegisterInput): Promise<AuthResponse> {
 }
 
 export async function login(input: LoginInput): Promise<AuthResponse> {
-  const response = await fetch(`${BASE_URL}/login`, {
+  const response = await fetch(buildApiUrl('/api/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -78,7 +78,7 @@ export async function fetchCurrentUser(
     return null;
   }
 
-  const response = await fetch(`${BASE_URL}/me`, {
+  const response = await fetch(buildApiUrl('/api/auth/me'), {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -99,7 +99,7 @@ export async function logout(): Promise<void> {
   clearStoredToken();
 
   try {
-    await fetch(`${BASE_URL}/logout`, {
+    await fetch(buildApiUrl('/api/auth/logout'), {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
