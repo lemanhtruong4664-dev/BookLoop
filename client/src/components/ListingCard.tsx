@@ -1,4 +1,4 @@
-import { Clock, Pencil, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react';
+import { Clock, Pencil, RefreshCw, RotateCcw, CheckCircle2, Trash2 } from 'lucide-react';
 import type { Listing, ListingCondition } from '../types/listing';
 import { BookCover } from './BookCover';
 
@@ -9,8 +9,11 @@ interface ListingCardProps {
   isAuthenticated: boolean;
   showStatusBadge?: boolean;
   isUpdatingStatus?: boolean;
+  isBumping?: boolean;
+  isRecentlyBumped?: boolean;
   onSignIn?: () => void;
   onToggleStatus?: (listing: Listing) => void;
+  onBump?: (listing: Listing) => void;
   /** When provided, the title links to the listing detail page (/listings/:id). */
   onOpenDetail?: (listing: Listing) => void;
   onEdit: (listing: Listing) => void;
@@ -64,8 +67,11 @@ export function ListingCard({
   isAuthenticated,
   showStatusBadge = false,
   isUpdatingStatus = false,
+  isBumping = false,
+  isRecentlyBumped = false,
   onSignIn,
   onToggleStatus,
+  onBump,
   onOpenDetail,
   onEdit,
   onDelete,
@@ -236,7 +242,7 @@ export function ListingCard({
                     : 'border-ok-line bg-ok-bg text-ok-ink hover:bg-ok-hover'
                 }`}
                 onClick={() => onToggleStatus(listing)}
-                disabled={isUpdatingStatus}
+                disabled={isUpdatingStatus || isBumping}
               >
                 {isSold ? (
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -250,11 +256,26 @@ export function ListingCard({
                     : 'Mark as Sold'}
               </button>
             )}
+            {onBump && !isSold && (
+              <button
+                type="button"
+                className={`inline-flex cursor-pointer items-center gap-s2 rounded-lg border px-s3 py-s1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isRecentlyBumped
+                    ? 'border-ok-line bg-ok-bg text-ok-ink'
+                    : 'border-info-line bg-info-surface text-info-ink hover:bg-canvas'
+                }`}
+                onClick={() => onBump(listing)}
+                disabled={isUpdatingStatus || isBumping}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isBumping ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {isBumping ? 'Refreshing...' : isRecentlyBumped ? 'Refreshed!' : 'Still Available'}
+              </button>
+            )}
             <button
               type="button"
               className="inline-flex cursor-pointer items-center gap-s1 rounded-lg border border-line bg-card px-s3 py-s1 text-xs font-semibold text-ink-secondary transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
               onClick={() => onEdit(listing)}
-              disabled={isUpdatingStatus}
+              disabled={isUpdatingStatus || isBumping}
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               Edit
@@ -263,7 +284,7 @@ export function ListingCard({
               type="button"
               className="inline-flex cursor-pointer items-center gap-s1 rounded-lg border border-err-line bg-err-bg px-s3 py-s1 text-xs font-semibold text-err-ink transition hover:bg-err-hover disabled:cursor-not-allowed disabled:opacity-60"
               onClick={() => onDelete(listing)}
-              disabled={isUpdatingStatus}
+              disabled={isUpdatingStatus || isBumping}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Delete

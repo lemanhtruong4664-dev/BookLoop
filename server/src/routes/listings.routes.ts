@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { ZodError } from 'zod';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware';
 import {
+  listingIdParamSchema,
   listingInputSchema,
   listListingsQuerySchema,
   updateListingStatusSchema,
@@ -9,6 +10,7 @@ import {
 import * as listingsService from '../services/listings.service';
 import {
   ListingForbiddenError,
+  ListingNotAvailableError,
   ListingNotFoundError,
 } from '../services/listings.service';
 
@@ -52,6 +54,20 @@ listingsRouter.get('/mine', requireAuth, async (req, res, next) => {
 
     const listings = await listingsService.listMyListings(req.user.id);
     res.status(200).json(listings);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/listings/latest-contact (registered BEFORE /:id)
+listingsRouter.get('/latest-contact', requireAuth, async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    const contactInfo = await listingsService.getLatestContactInfo(req.user.id);
+    res.status(200).json({ contactInfo });
   } catch (err) {
     next(err);
   }
@@ -159,6 +175,37 @@ listingsRouter.patch('/:id/status', requireAuth, async (req, res, next) => {
     }
     if (err instanceof ListingForbiddenError) {
       res.status(403).json({ error: 'Forbidden: you do not own this listing' });
+      return;
+    }
+    next(err);
+  }
+});
+
+// POST /api/listings/:id/bump
+listingsRouter.post('/:id/bump', requireAuth, async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    const parsedParams = listingIdParamSchema.safeParse(req.params);
+    if (!parsedParams.success) {
+      res.status(400).json({ error: formatZodError(parsedParams.error) });
+      return;
+    }
+    const updated = await listingsService.bumpListing(parsedParams.data.id, req.user.id);
+    res.status(200).json(updated);
+  } catch (err) {
+    if (err instanceof ListingNotFoundError) {
+      res.status(404).json({ error: 'Listing not found' });
+      return;
+    }
+    if (err instanceof ListingForbiddenError) {
+      res.status(403).json({ error: 'Forbidden: you do not own this listing' });
+      return;
+    }
+    if (err instanceof ListingNotAvailableError) {
+      res.status(400).json({ error: 'Only available listings can be bumped' });
       return;
     }
     next(err);

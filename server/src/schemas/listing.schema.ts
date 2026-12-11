@@ -165,6 +165,10 @@ export const updateListingStatusSchema = z
   })
   .strict();
 
+export const listingIdParamSchema = z.object({
+  id: z.string().trim().min(1, 'Listing id is required').max(120),
+});
+
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export type ListingSortOption = (typeof LISTING_SORT_OPTIONS)[number];
 export type ListingInput = z.infer<typeof listingInputSchema>;

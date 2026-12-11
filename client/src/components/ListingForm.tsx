@@ -8,6 +8,7 @@ import type {
 
 interface ListingFormProps {
   editingListing: Listing | null;
+  defaultContactInfo?: string;
   isSubmitting: boolean;
   errorMessage: string | null;
   onSubmit: (input: ListingInput) => Promise<boolean>;
@@ -23,6 +24,7 @@ const INPUT_CLASS =
 
 export function ListingForm({
   editingListing,
+  defaultContactInfo = '',
   isSubmitting,
   errorMessage,
   onSubmit,
@@ -33,7 +35,7 @@ export function ListingForm({
   const [priceText, setPriceText] = useState('0');
   const [condition, setCondition] = useState<ListingCondition>('GOOD');
   const [bookType, setBookType] = useState<BookType>('ORIGINAL');
-  const [contactInfo, setContactInfo] = useState('');
+  const [contactInfo, setContactInfo] = useState(defaultContactInfo);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -51,10 +53,18 @@ export function ListingForm({
       setPriceText('0');
       setCondition('GOOD');
       setBookType('ORIGINAL');
-      setContactInfo('');
+      setContactInfo(defaultContactInfo);
       setNotes('');
     }
   }, [editingListing]);
+
+  useEffect(() => {
+    if (!editingListing && defaultContactInfo) {
+      setContactInfo((current) =>
+        current === '' ? defaultContactInfo : current
+      );
+    }
+  }, [editingListing, defaultContactInfo]);
 
   const normalizedPreview = normalizeCourseCodePreview(courseCode);
 
@@ -79,7 +89,7 @@ export function ListingForm({
       setPriceText('0');
       setCondition('GOOD');
       setBookType('ORIGINAL');
-      setContactInfo('');
+      setContactInfo(contactInfo.trim() || defaultContactInfo);
       setNotes('');
     }
   }
