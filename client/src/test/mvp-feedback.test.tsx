@@ -1,6 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bumpListing, fetchLatestContactInfo, fetchListings, fetchMyListings } from '../api/listings';
+import {
+  bumpListing,
+  createListing,
+  fetchLatestContactInfo,
+  fetchListings,
+  fetchMyListings,
+} from '../api/listings';
 import { ListingsPage } from '../pages/ListingsPage';
 import { MyListingsPage } from '../pages/MyListingsPage';
 import type { AuthUser } from '../types/auth';
@@ -76,5 +82,71 @@ describe('MVP Feedback UI: contactInfo pre-fill & Still Available bump', () => {
     await waitFor(() => expect(bumpListing).toHaveBeenCalledWith('stale-1'));
     expect(await screen.findByRole('button', { name: 'Refreshed!' })).toBeInTheDocument();
     expect(screen.queryByText('14+ days old — confirm availability')).not.toBeInTheDocument();
+  });
+
+  it('retains newly edited Seller Contact after submitting a new listing', async () => {
+    vi.mocked(fetchLatestContactInfo).mockResolvedValueOnce({ contactInfo: 'Zalo: 0905111222' });
+    vi.mocked(createListing).mockResolvedValueOnce(
+      makeListing({
+        id: 'created-1',
+        title: 'Calculus Early Transcendentals',
+        courseCode: 'MAE101',
+        price: 80000,
+        contactInfo: 'Zalo: 0905999888',
+      })
+    );
+
+    render(<ListingsPage currentUser={SELLER} />);
+
+    const contactInput = screen.getByLabelText(/Seller Contact/i);
+    await waitFor(() => expect(contactInput).toHaveValue('Zalo: 0905111222'));
+
+    fireEvent.change(screen.getByLabelText(/Book Title/i), {
+      target: { value: 'Calculus Early Transcendentals' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Course Code \*/i), {
+      target: { value: 'MAE101' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Price \(VND/i), {
+      target: { value: '80000' },
+    });
+    fireEvent.change(contactInput, { target: { value: 'Zalo: 0905999888' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Listing' }));
+
+    await waitFor(() =>
+      expect(createListing).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Calculus Early Transcendentals',
+          courseCode: 'MAE101',
+          contactInfo: 'Zalo: 0905999888',
+        })
+      )
+    );
+    await waitFor(() => expect(screen.getByLabelText(/Book Title/i)).toHaveValue(''));
+    expect(contactInput).toHaveValue('Zalo: 0905999888');
+  });
+
+  it('displays an error alert when bumpListing fails on MyListingsPage', async () => {
+    const stale = makeListing({
+      id: 'stale-err-1',
+      updatedAt: new Date(Date.now() - 20 * DAY_MS).toISOString(),
+    });
+    vi.mocked(fetchMyListings).mockResolvedValueOnce([stale]);
+    vi.mocked(bumpListing).mockRejectedValueOnce(new Error('Only available listings can be bumped'));
+
+    render(
+      <MyListingsPage
+        currentUser={SELLER} isAuthLoading={false} onNavigateHome={vi.fn()}
+        onNavigateLogin={vi.fn()} onNavigateRegister={vi.fn()} onLogout={vi.fn()}
+      />
+    );
+
+    const bumpButton = await screen.findByRole('button', { name: 'Still Available' });
+    fireEvent.click(bumpButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Only available listings can be bumped');
+    expect(screen.queryByRole('button', { name: 'Refreshed!' })).not.toBeInTheDocument();
   });
 });

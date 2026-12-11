@@ -58,6 +58,20 @@ describe('MVP Feedback: Latest Contact Pre-fill & Freshness Bump', () => {
       .set('Authorization', `Bearer ${seller.token}`);
     expect(bumped.status).toBe(200);
     expect(new Date(bumped.body.updatedAt).getTime()).toBeGreaterThan(staleDate.getTime());
+    expect(bumped.body).toMatchObject({
+      id: listing.id,
+      title: listing.title,
+      courseCode: listing.courseCode,
+      price: listing.price,
+      condition: listing.condition,
+      bookType: listing.bookType,
+      status: listing.status,
+      contactInfo: listing.contactInfo,
+      notes: listing.notes,
+      ownerId: listing.ownerId,
+      createdAt: listing.createdAt,
+      sellerDisplayName: seller.displayName,
+    });
 
     await prisma.listing.update({ where: { id: listing.id }, data: { status: 'SOLD' } });
     const sold = await request(app)
@@ -65,5 +79,26 @@ describe('MVP Feedback: Latest Contact Pre-fill & Freshness Bump', () => {
       .set('Authorization', `Bearer ${seller.token}`);
     expect(sold.status).toBe(400);
     expect(sold.body).toEqual({ error: 'Only available listings can be bumped' });
+  });
+
+  it('POST /api/listings/:id/bump returns 404 for unknown id and 400 for invalid id param', async () => {
+    const notFound = await request(app)
+      .post('/api/listings/does-not-exist/bump')
+      .set('Authorization', `Bearer ${seller.token}`);
+    expect(notFound.status).toBe(404);
+    expect(notFound.body).toEqual({ error: 'Listing not found' });
+
+    const tooLongId = 'a'.repeat(121);
+    const invalidLong = await request(app)
+      .post(`/api/listings/${tooLongId}/bump`)
+      .set('Authorization', `Bearer ${seller.token}`);
+    expect(invalidLong.status).toBe(400);
+    expect(invalidLong.body.error).toBeDefined();
+
+    const whitespaceId = await request(app)
+      .post('/api/listings/%20%20/bump')
+      .set('Authorization', `Bearer ${seller.token}`);
+    expect(whitespaceId.status).toBe(400);
+    expect(whitespaceId.body.error).toBeDefined();
   });
 });

@@ -242,7 +242,7 @@ export function ListingCard({
                     : 'border-ok-line bg-ok-bg text-ok-ink hover:bg-ok-hover'
                 }`}
                 onClick={() => onToggleStatus(listing)}
-                disabled={isUpdatingStatus}
+                disabled={isUpdatingStatus || isBumping}
               >
                 {isSold ? (
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -284,7 +284,7 @@ export function ListingCard({
               type="button"
               className="inline-flex cursor-pointer items-center gap-s1 rounded-lg border border-err-line bg-err-bg px-s3 py-s1 text-xs font-semibold text-err-ink transition hover:bg-err-hover disabled:cursor-not-allowed disabled:opacity-60"
               onClick={() => onDelete(listing)}
-              disabled={isUpdatingStatus}
+              disabled={isUpdatingStatus || isBumping}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Delete

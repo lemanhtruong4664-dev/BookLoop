@@ -41,4 +41,13 @@
   - Added dedicated security regression tests in `server/tests/security-hardening.test.ts` and verified all 91 unit/API tests and production builds pass cleanly.
 - **What I learned:** Express defaults (`cors()`, `100kb` JSON body, `X-Powered-By`) and unbounded `zod` schemas are easy to overlook during rapid feature builds; enforcing strict startup validation and payload/rate limits early closes brute-force, misconfiguration, and DoS vectors cleanly.
 
+## 2026-12-11 – Session 8 (Lab 08): Human vs. AI Review, Bug Hunt & PR #17 Follow-up Fixes
+- **Goal:** Compare human vs. AI code review on PR #17 (`feat/mvp-feedback-fixes`), complete the Lab 08 bug hunt, and resolve all valid PR #17 review findings with regression tests.
+- **What I did & checked:**
+  - **PR #17 Review Comparison (`docs/review-comparison.md`):** Compared a 10-minute human review (5/5 valid = 100% precision) with a ~1-minute AI review (7/8 valid = 87.5%, 1 out-of-scope `PRD.md` nitpick, 2 overlap → 10 unique valid findings).
+  - **4 Trust Heuristics:** (1) Trust AI first for cross-component state propagation and concurrency bugs; (2) trust AI to audit test assertion completeness while humans verify negative HTTP status coverage; (3) discount out-of-scope `[docs]`/process nitpicks; (4) run a two-pass Human → AI workflow rather than AI-only review.
+  - **Lab 08 Bug Hunt (`docs/bug-hunt.md`):** Found and fixed `5/5` defects in the Task API (`3 passed | 5 failed` → `8 passed | 0 failed` in ~7 min) covering pagination offset, case-insensitive search, `?done=false` strict boolean parsing, `DELETE` ownership `403`, and `DEFAULT_TASK.tags` shared-reference mutation.
+  - **PR #17 Follow-up Fixes:** Preserved newly submitted `contactInfo` on form reset (`ListingForm.tsx`), disabled "Mark as Sold"/"Delete" while bumping (`ListingCard.tsx`), tracked per-ID `bumpingIds` and removed `setEditingListing(updated)` in `handleBump` (`MyListingsPage.tsx`), added a dev-only warning on `/latest-contact` errors (`ListingsPage.tsx`), hardened `bumpListing` with atomic conditional `updateMany` + `sanitizeListingForViewer` (`listings.service.ts`), and added server (`404`, `400` invalid `:id`, field immutability) and client (contact retention on submit, bump failure alert) tests.
+- **What I learned:** Combining human codebase-convention review with a fast AI concurrency/state-flow pass nearly doubles valid defect detection, and manual inspection remains essential to catch subtle semantics (like `==` coercion and shallow array aliasing) that make fixes genuinely clean rather than merely green.
+
 

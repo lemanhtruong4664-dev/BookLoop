@@ -210,8 +210,17 @@ export function ListingsPage({
           setLatestContactInfo(data.contactInfo ?? '');
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === 'AbortError')
+        ) {
+          return;
+        }
         // Non-blocking: leave input empty if pre-fill lookup fails
+        if (import.meta.env.DEV) {
+          console.warn('Failed to pre-fill latest contact info:', err);
+        }
       });
 
     return () => {

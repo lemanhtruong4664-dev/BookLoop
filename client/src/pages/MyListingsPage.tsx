@@ -37,7 +37,7 @@ export function MyListingsPage({
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
-  const [bumpingId, setBumpingId] = useState<string | null>(null);
+  const [bumpingIds, setBumpingIds] = useState<Record<string, boolean>>({});
   const [refreshedId, setRefreshedId] = useState<string | null>(null);
   const refreshedTimerRef = useRef<number | null>(null);
 
@@ -99,12 +99,11 @@ export function MyListingsPage({
   }, []);
 
   async function handleBump(listing: Listing) {
-    setBumpingId(listing.id);
+    setBumpingIds((prev) => ({ ...prev, [listing.id]: true }));
     setListError(null);
     try {
       const updated = await bumpListing(listing.id);
       setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      if (editingListing?.id === updated.id) setEditingListing(updated);
       setRefreshedId(updated.id);
       if (refreshedTimerRef.current !== null) window.clearTimeout(refreshedTimerRef.current);
       refreshedTimerRef.current = window.setTimeout(() => {
@@ -113,7 +112,11 @@ export function MyListingsPage({
     } catch (err) {
       setListError(err instanceof Error ? err.message : 'Failed to refresh listing');
     } finally {
-      setBumpingId(null);
+      setBumpingIds((prev) => {
+        const next = { ...prev };
+        delete next[listing.id];
+        return next;
+      });
     }
   }
 
@@ -355,7 +358,7 @@ export function MyListingsPage({
                       isAuthenticated={true}
                       showStatusBadge={true}
                       isUpdatingStatus={updatingStatusId === listing.id}
-                      isBumping={bumpingId === listing.id}
+                      isBumping={Boolean(bumpingIds[listing.id])}
                       isRecentlyBumped={refreshedId === listing.id}
                       onToggleStatus={(item) => void handleToggleStatus(item)}
                       onBump={(item) => void handleBump(item)}

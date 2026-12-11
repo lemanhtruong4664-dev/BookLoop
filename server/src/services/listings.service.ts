@@ -254,16 +254,38 @@ export async function updateListingStatus(
   });
 }
 
-export async function bumpListing(id: string, requesterUserId: string): Promise<Listing> {
-  const existing = await prisma.listing.findUnique({
-    where: { id },
-    select: { id: true, ownerId: true, status: true },
+export async function bumpListing(
+  id: string,
+  requesterUserId: string
+): Promise<PublicListing> {
+  const result = await prisma.listing.updateMany({
+    where: {
+      id,
+      ownerId: requesterUserId,
+      status: 'AVAILABLE',
+    },
+    data: { updatedAt: new Date() },
   });
-  if (!existing) throw new ListingNotFoundError();
-  if (!existing.ownerId || existing.ownerId !== requesterUserId) throw new ListingForbiddenError();
-  if (existing.status !== 'AVAILABLE') throw new ListingNotAvailableError();
 
-  return prisma.listing.update({ where: { id }, data: { updatedAt: new Date() } });
+  if (result.count === 0) {
+    const existing = await prisma.listing.findUnique({
+      where: { id },
+      select: { id: true, ownerId: true, status: true },
+    });
+    if (!existing) throw new ListingNotFoundError();
+    if (!existing.ownerId || existing.ownerId !== requesterUserId) {
+      throw new ListingForbiddenError();
+    }
+    throw new ListingNotAvailableError();
+  }
+
+  const updated = await prisma.listing.findUnique({
+    where: { id },
+    include: sellerDisplayNameInclude,
+  });
+  if (!updated) throw new ListingNotFoundError();
+
+  return sanitizeListingForViewer(updated, requesterUserId);
 }
 
 export async function deleteListing(

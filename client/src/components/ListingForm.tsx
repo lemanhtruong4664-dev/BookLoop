@@ -89,7 +89,7 @@ export function ListingForm({
       setPriceText('0');
       setCondition('GOOD');
       setBookType('ORIGINAL');
-      setContactInfo(defaultContactInfo || contactInfo.trim());
+      setContactInfo(contactInfo.trim() || defaultContactInfo);
       setNotes('');
     }
   }
